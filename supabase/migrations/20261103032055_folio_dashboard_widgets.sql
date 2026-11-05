@@ -1,0 +1,5 @@
+-- Extend layout customization to all dashboard cards, preserving asset order.
+do $$declare c record;begin for c in select conname from pg_constraint where conrelid='public.preferences'::regclass and contype='c' and pg_get_constraintdef(oid) like '%jsonb_array_length(layout)%' loop execute format('alter table public.preferences drop constraint %I',c.conname);end loop;end$$;
+update public.preferences set layout='["history","allocation"]'::jsonb||layout||'["activity","budgets","performance"]'::jsonb where jsonb_array_length(layout)=4;
+alter table public.preferences alter column layout set default '["history","allocation","cash","stocks","gold","pokemon","activity","budgets","performance"]';
+alter table public.preferences add constraint valid_dashboard_widgets check(jsonb_typeof(layout)='array' and jsonb_array_length(layout)=9 and layout @> '["history","allocation","cash","stocks","gold","pokemon","activity","budgets","performance"]'::jsonb and jsonb_typeof(hidden)='array' and hidden <@ '["history","allocation","cash","stocks","gold","pokemon","activity","budgets","performance"]'::jsonb);

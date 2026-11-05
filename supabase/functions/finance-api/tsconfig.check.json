@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "types": ["node"],
+    "baseUrl": "../../..",
+    "paths": {
+      "npm:@supabase/supabase-js@2": ["node_modules/@supabase/supabase-js"],
+      "npm:@pkmnprices/sdk@4.1.0": ["node_modules/@pkmnprices/sdk"],
+      "npm:zod@4": ["node_modules/zod"],
+      "npm:decimal.js@10.6.0": ["node_modules/decimal.js"]
+    }
+  },
+  "include": ["*.ts", "../daily-close/*.ts"]
+}

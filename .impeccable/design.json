@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-03T16:27:25.433574+00:00",
+  "title": "Design System: Folio",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Canvas"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface"
+      },
+      "text": {
+        "role": "primary",
+        "displayName": "Ink"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Interaction blue"
+      },
+      "cash": {
+        "role": "secondary",
+        "displayName": "Cash green"
+      },
+      "stocks": {
+        "role": "secondary",
+        "displayName": "Stocks blue"
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Gold ochre"
+      },
+      "pokemon": {
+        "role": "secondary",
+        "displayName": "Pok\u00e9mon violet"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Balance",
+        "purpose": "Total net assets; tabular numerals."
+      },
+      "headline": {
+        "displayName": "Page heading",
+        "purpose": "Page identity."
+      },
+      "body": {
+        "displayName": "UI body",
+        "purpose": "Readable everyday operations."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay-light",
+        "value": "0 16px 48px #00000016",
+        "purpose": "Popovers and dialogs in light mode."
+      },
+      {
+        "name": "overlay-dark",
+        "value": "0 16px 48px #0006",
+        "purpose": "Popovers and dialogs in dark mode."
+      },
+      {
+        "name": "range-selected",
+        "value": "0 2px 3px #00000008",
+        "purpose": "Selected range control."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "180ms",
+        "purpose": "Button background/transform and widget tool opacity."
+      },
+      {
+        "name": "page-entrance",
+        "value": "300ms ease-out",
+        "purpose": "Opacity .6 to 1 and translateY 5px to 0."
+      },
+      {
+        "name": "theme-reveal",
+        "value": "450ms cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Inert DOM clone circular clip from toggle; pointer-transparent and interruptible."
+      },
+      {
+        "name": "money",
+        "value": "550ms cubic ease-out",
+        "purpose": "From previous value to current amount."
+      },
+      {
+        "name": "history",
+        "value": "650ms",
+        "purpose": "Recharts line animation."
+      },
+      {
+        "name": "allocation",
+        "value": "600ms",
+        "purpose": "Recharts pie animation."
+      },
+      {
+        "name": "skeleton",
+        "value": "1.4s infinite",
+        "purpose": "Loading shimmer."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Disable CSS motion, money interpolation, charts and snapshot theme reveal."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile-max",
+        "value": "760px"
+      },
+      {
+        "name": "compact-max",
+        "value": "1150px"
+      },
+      {
+        "name": "wide-min",
+        "value": "1600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Direct financial action with the shared keyboard focus treatment.",
+      "html": "<button class=\"ds-primary\">Save changes</button>",
+      "css": ".ds-primary{font-family:\"IBM Plex Sans\",sans-serif;font-size:15px;line-height:1.5;background:var(--text);color:var(--surface);border:1px solid var(--text);border-radius:9px;min-height:44px;padding:9px 15px;font-weight:500;cursor:pointer;transition:background .18s,transform .18s;}.ds-primary:hover{opacity:.86}.ds-primary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.ds-primary:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Direct financial action with the shared keyboard focus treatment.",
+      "html": "<button class=\"ds-secondary\">Save changes</button>",
+      "css": ".ds-secondary{font-family:\"IBM Plex Sans\",sans-serif;font-size:15px;line-height:1.5;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:9px;min-height:44px;padding:9px 15px;font-weight:500;cursor:pointer;transition:background .18s,transform .18s;}.ds-secondary:hover{background:var(--soft)}.ds-secondary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.ds-secondary:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Direct financial action with the shared keyboard focus treatment.",
+      "html": "<button class=\"ds-danger\">Save changes</button>",
+      "css": ".ds-danger{font-family:\"IBM Plex Sans\",sans-serif;font-size:15px;line-height:1.5;background:#b62838;color:#fff;border:1px solid #b62838;border-radius:9px;min-height:44px;padding:9px 15px;font-weight:500;cursor:pointer;transition:background .18s,transform .18s;}.ds-danger:hover{opacity:.86}.ds-danger:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.ds-danger:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Surface field with a distinct control outline.",
+      "html": "<label class=\"ds-label\">Description<input class=\"ds-field\" placeholder=\"Monthly salary\"></label>",
+      "css": ".ds-label{font-family:\"IBM Plex Sans\",sans-serif;font-size:15px;line-height:1.5;display:block;font-size:13px;font-weight:500}.ds-field{font-family:\"IBM Plex Sans\",sans-serif;font-size:15px;line-height:1.5;width:100%;min-height:43px;margin-top:6px;padding:10px 12px;border:1px solid var(--control-border);border-radius:8px;background:var(--surface);color:var(--text);caret-color:var(--accent)}.ds-field::placeholder{color:var(--muted)}.ds-field:focus-visible{outline:3px solid var(--accent);outline-offset:3px}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat resting container for financial information.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-title\">Asset allocation</h2><p class=\"ds-copy\">Your assets, in one view.</p></section>",
+      "css": ".ds-panel{font-family:\"IBM Plex Sans\",sans-serif;font-size:15px;line-height:1.5;padding:24px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--text)}.ds-title{font-size:18px;font-weight:550;letter-spacing:-.3px;margin:0}.ds-copy{color:var(--muted);margin:8px 0 0}"
+    },
+    {
+      "name": "Metadata Pill",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Compact contextual financial metadata.",
+      "html": "<span class=\"ds-pill\">MYR</span>",
+      "css": ".ds-pill{font-family:\"IBM Plex Sans\",sans-serif;font-size:15px;line-height:1.5;font-size:12px;background:var(--soft);color:var(--text);padding:4px 8px;border-radius:5px}"
+    },
+    {
+      "name": "Navigation Row",
+      "kind": "nav",
+      "description": "Quiet rows gain surface contrast when active or hovered.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-active\" href=\"#dashboard\">Dashboard</a><a class=\"ds-nav-item\" href=\"#stocks\">Stocks</a></nav>",
+      "css": ".ds-nav{display:grid;gap:5px}.ds-nav-item{font-family:\"IBM Plex Sans\",sans-serif;font-size:15px;line-height:1.5;display:flex;align-items:center;padding:12px 14px;border-radius:9px;color:var(--muted);font-size:14px;text-decoration:none}.ds-nav-item:hover,.ds-active{background:var(--soft);color:var(--text)}.ds-active{font-weight:600}.ds-nav-item:focus-visible{outline:3px solid var(--accent);outline-offset:3px}"
+    },
+    {
+      "name": "Currency picker (open)",
+      "kind": "custom",
+      "refersTo": "select-control",
+      "description": "Custom selected state and descriptive options, shared across form dropdowns.",
+      "html": "<div class=\"ds-picker\"><button>MYR <span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></span></button><div class=\"ds-options\"><div class=\"ds-selected\">MYR <small>Malaysian Ringgit</small></div><div>USD <small>US Dollar</small></div></div></div>",
+      "css": ".ds-picker{font:14px \"IBM Plex Sans\",sans-serif;color:var(--text,#18191b);width:260px}.ds-picker button{display:flex;justify-content:space-between;width:100%;min-height:44px;background:var(--surface,#fff);color:inherit;border:1px solid var(--control-border,#858d99);border-radius:8px;padding:10px 12px}.ds-picker button:focus-visible{outline:3px solid var(--accent,#356ae6);outline-offset:3px}.ds-options{margin-top:6px;padding:5px;background:var(--surface,#fff);border-radius:12px;box-shadow:var(--shadow,0 20px 60px #0b142522)}.ds-options>div{padding:10px 12px;border-radius:7px;min-height:44px}.ds-selected,.ds-options>div:hover{background:var(--soft,#f2f4f7)}.ds-options small{display:block;font-size:12px;color:var(--muted,#656a73);margin-top:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Collector\u2019s index",
+    "overview": "A spacious, precise personal finance workspace. Neutral canvas and surfaces, restrained rounded containers and four consistent asset colors support scanning, comparison and direct action. This is a code-led Operate app without an approved image comp.",
+    "keyCharacteristics": [
+      "Neutral surfaces with semantic asset colors",
+      "Self-hosted IBM Plex Sans and tabular financial figures",
+      "Flat panels with fine borders",
+      "Responsive navigation and reduced-motion support"
+    ],
+    "rules": [
+      {
+        "name": "The Asset Index Rule",
+        "body": "Keep each asset\u2019s identity consistent across every financial view.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaningful Color Rule",
+        "body": "Use color to identify an asset, status or interaction; preserve the neutral reading surface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Comparable Figures Rule",
+        "body": "Keep financial columns aligned and preserve locale-aware currency formatting.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Workspace Rule",
+        "body": "Give persistent dashboard panels borders and spacing; reserve overlay shadows for temporary surfaces.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve the four-color asset index.",
+      "Do maintain visible keyboard focus and mobile target sizes.",
+      "Do honor reduced motion and keep transitions interruptible."
+    ],
+    "donts": [
+      "Don\u2019t replace neutral reading surfaces with decorative color fills.",
+      "Don\u2019t invent financial history for empty charts.",
+      "Don\u2019t substitute ornamental labels for clear task names."
+    ]
+  }
+}

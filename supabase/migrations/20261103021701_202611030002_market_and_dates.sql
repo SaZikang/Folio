@@ -1,0 +1,12 @@
+alter table public.preferences add column timezone text not null default 'UTC';
+alter table public.entries drop constraint entries_date_check;
+create function public.validate_entry_date() returns trigger language plpgsql set search_path='' as $$declare tz text;begin select timezone into tz from public.preferences where user_id=new.user_id;if new.date > (now() at time zone coalesce(tz,'UTC'))::date then raise exception 'Choose today or an earlier date.';end if;return new;end$$;
+create trigger validate_entry_date before insert or update on public.entries for each row execute function public.validate_entry_date();
+revoke all on function public.validate_entry_date() from public,anon,authenticated;
+create table public.instruments(user_id uuid not null references auth.users on delete cascade,asset text not null,symbol text not null,currency text not null,name text not null,primary key(user_id,asset,symbol));
+alter table public.instruments enable row level security;
+revoke all on public.instruments from anon,authenticated;
+create table public.quote_history(user_id uuid not null references auth.users on delete cascade,asset text not null,symbol text not null,price numeric not null,currency text not null,recorded_at timestamptz not null default now());
+create index quote_history_owner_asset_date on public.quote_history(user_id,asset,symbol,recorded_at desc);
+alter table public.quote_history enable row level security;
+revoke all on public.quote_history from anon,authenticated;

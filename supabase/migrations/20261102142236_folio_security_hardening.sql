@@ -1,0 +1,10 @@
+revoke all on function public.create_preferences() from public,anon,authenticated;
+revoke all on function public.maintain_account(uuid) from anon;
+revoke all on function public.lock_ledger() from public,anon,authenticated;
+revoke all on function public.check_positions() from public,anon,authenticated;
+revoke all on function public.import_entries(text,jsonb) from public,anon;
+grant execute on function public.import_entries(text,jsonb) to authenticated;
+create index entries_import_owner on public.entries(import_id,user_id);
+create index imports_owner on public.imports(user_id);
+create index recurring_owner on public.recurring(user_id);
+alter policy notification_read on public.notifications using((select auth.uid())=user_id) with check((select auth.uid())=user_id);
