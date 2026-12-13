@@ -197,9 +197,6 @@ body {
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
-.asset-filter-drawer > summary {
-  display: none;
-}
 .filter-active-dot {
   width: 7px;
   height: 7px;
@@ -327,4 +324,171 @@ body {
     padding: 22px 18px;
     margin: 0;
   }
+}
+
+/* Asset pages share the cash workspace's chart/summary/ledger rhythm. */
+.folio-system .asset-workspace-bento .asset-performance-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.folio-system .asset-performance-card .hero-chart {
+  flex: 1;
+  margin-top: 4px;
+}
+.folio-system .asset-workspace-bento .hero-chart-controls {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.folio-system .asset-daily-return {
+  align-self: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 100%;
+}
+.folio-system .asset-summary-card .hero-eyebrow {
+  margin-bottom: 0;
+}
+.folio-system .asset-performer-stack {
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+.folio-system .asset-performer-stack header h3 {
+  font-size: 18px;
+}
+.folio-system .asset-performer-stack .glass-row {
+  min-width: 0;
+  background: var(--bg-surface);
+  padding: 14px;
+}
+.folio-system .asset-performer-stack .glass-row > div {
+  min-width: 0;
+}
+.folio-system .asset-performer-stack .glass-row strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.folio-system .asset-performer-stack .glass-row small {
+  font-size: 13px;
+}
+.folio-system .asset-performer-stack .glass-row b {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.folio-system .holding-identity-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  flex: 0 0 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-row);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+.folio-system .holding-identity-icon > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:root .folio-system .holding-identity-icon img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 0;
+}
+.folio-system .stock-company-logo {
+  background: #fff;
+  color: #0e1511;
+}
+.folio-system .holdings-table td {
+  font-size: 16px;
+}
+.folio-system .holdings-table th {
+  font-size: 14px;
+}
+@media (max-width: 767px) {
+  :root
+    .folio-system:is(.page-stocks, .page-gold, .page-pokemon)
+    .hero-bento.asset-workspace-bento {
+    background: none;
+    padding: 0;
+  }
+  :root
+    .folio-system:is(.page-stocks, .page-gold, .page-pokemon)
+    .hero-bento.asset-workspace-bento
+    > .hero-card {
+    background: var(--hero-gradient);
+    border: 1px solid var(--border-subtle);
+    border-radius: 24px;
+    box-shadow: var(--shadow-card);
+    padding: 22px 18px;
+    margin: 0;
+    text-align: left;
+  }
+  :root
+    .folio-system:is(.page-stocks, .page-gold, .page-pokemon)
+    .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  :root
+    .folio-system:is(.page-stocks, .page-gold, .page-pokemon)
+    .page-heading
+    .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: auto;
+    gap: 8px;
+  }
+  .folio-system:is(.page-stocks, .page-gold, .page-pokemon)
+    .page-heading
+    .context-pill {
+    display: none;
+  }
+  .folio-system .asset-workspace-bento .hero-chart-controls {
+    justify-content: flex-start;
+  }
+  .folio-system .asset-workspace-bento .hero-chart-controls > span {
+    display: block;
+    font-size: 14px;
+  }
+  .folio-system .asset-workspace-bento .hero-chart .chart {
+    margin: 0;
+    height: 210px;
+  }
+  .folio-system .asset-workspace-bento .hero-chart .chart-note {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .folio-system .asset-workspace-bento .hero-return {
+    font-size: 13px;
+  }
+  .folio-system .holdings-table .holding-identity-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border-radius: 11px;
+    font-size: 9px;
+  }
+  :root .folio-system .holdings-table .holding-identity-icon img {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.folio-system .stock-company-logo[data-logo-tone="dark"] {
+  background: #18312b;
+  color: #ffffff;
 }

@@ -140,3 +140,31 @@ test("CSV totals preserve quantities and normalized investment cost currencies",
   assert.equal(rows.at(-1)![8], "USD");
   assert.equal(rows.at(-1)![9], "troy oz");
 });
+
+test("stock logos use bundled company assets and reject non-ticker input", async () => {
+  const { stockLogoSource } = await import("../components/holding-icon");
+  const { readFileSync } = await import("node:fs");
+  for (const ticker of ["APLD", "IREN", "MU", "NOW", "NVDA", "ORCL", "SOFI"]) {
+    const src = stockLogoSource(` ${ticker.toLowerCase()} `);
+    assert.equal(src, `/stock-logos/${ticker}.png`);
+    assert.deepEqual(
+      [...readFileSync(`public${src}`).subarray(0, 8)],
+      [137, 80, 78, 71, 13, 10, 26, 10],
+    );
+  }
+  assert.equal(
+    stockLogoSource("BRK.B"),
+    "https://images.financialmodelingprep.com/symbol/BRK.B.png",
+  );
+  for (const invalid of ["", "../MU", "https://example.com", "AAPL?key=x"]) {
+    assert.equal(stockLogoSource(invalid), null);
+  }
+  const { HoldingIcon } = await import("../components/holding-icon");
+  const html = renderToStaticMarkup(
+    createElement(HoldingIcon, {
+      holding: { asset: "stocks", symbol: "../MU", name: "Invalid symbol" },
+    }),
+  );
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /Invalid symbol logo/);
+});

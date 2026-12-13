@@ -6,7 +6,7 @@ A personal finance workspace for cash flow, stocks, gold and Pokémon. Built wit
 
 - App: https://folio-finance-zikang.vercel.app
 - Vercel project: `folio-finance` (`prj_W1Vrv7wDj0r05k5qIknYO7Bm8Hj0`)
-- Production deployment: `dpl_AzbKEaVT1qCNHnWME8KtjkLitC7z`, **READY**, Next.js on Node.js 24.
+- Production deployment: `dpl_wMFigbu9YzaTYU1GrzndPmJddqd8`, **READY**, Next.js on Node.js 24.
 - Supabase project: **Folio**, `oufirgbxpohqjecepwql`, Singapore, StoX organization.
 - The database, RLS, Realtime publication, daily maintenance and `finance-api` Edge Function have been provisioned.
 - Production is accessible through Folio's email/password login. Vercel Authentication remains enabled for Preview deployments.

@@ -92,12 +92,11 @@ import {
   type HoldingSort,
 } from "@/lib/holding-sort";
 import Reports from "./reports";
+import { HoldingIcon } from "./holding-icon";
 import { revealTheme } from "@/lib/theme-reveal";
 import Dashboard from "./dashboard";
 import {
   FinancialHero,
-  FinancialMetrics,
-  MobilePageActions,
   NotificationCenter,
   type FinancialHeroProps,
 } from "./page-system";
@@ -1114,22 +1113,30 @@ function FinanceWorkspace() {
                       uid={uid!}
                     />
                   )}
-                  <div
-                    className={`ledger-bento ${page === "cash" ? "cash-ledger-bento" : ""}`}
-                  >
+                  <div className="ledger-bento cash-ledger-bento">
                     <div className="ledger-primary">
-                      <MobilePageActions {...financialHeroProps} />
                       <details
-                        className={`activity-filter-drawer ${page === "cash" ? "cash-filter-drawer" : "asset-filter-drawer"}`}
-                        open={page === "cash" ? undefined : true}
+                        className="activity-filter-drawer cash-filter-drawer"
                         id="activity-filters"
                       >
                         <summary
-                          aria-label="Filter transactions"
-                          title="Filter transactions"
+                          aria-label={
+                            page === "cash"
+                              ? "Filter transactions"
+                              : "Filter holdings and activity"
+                          }
+                          title={
+                            page === "cash"
+                              ? "Filter transactions"
+                              : "Filter holdings and activity"
+                          }
                         >
                           <SlidersHorizontal size={21} />
-                          <span className="sr-only">Filter transactions</span>
+                          <span className="sr-only">
+                            {page === "cash"
+                              ? "Filter transactions"
+                              : "Filter holdings and activity"}
+                          </span>
                           {(query ||
                             filter !== "all" ||
                             cashCategory !== "All categories" ||
@@ -1287,15 +1294,7 @@ function FinanceWorkspace() {
                                     <tr key={h.symbol + h.currency}>
                                       <td>
                                         <div className="holding-name">
-                                          {h.image && (
-                                            <img
-                                              src={h.image}
-                                              alt={h.name}
-                                              width="40"
-                                              height="56"
-                                              loading="lazy"
-                                            />
-                                          )}
+                                          <HoldingIcon holding={h} />
                                           <span>
                                             <strong>
                                               {h.quote?.metadata
@@ -1615,7 +1614,6 @@ function FinanceWorkspace() {
                         )}
                       </section>
                     </div>
-                    <FinancialMetrics {...financialHeroProps} />
                   </div>
                   {page === "cash" && (
                     <AutoImportInbox

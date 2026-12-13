@@ -1,30 +1,20 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Bell,
-  CheckCheck,
-  Plus,
-  Wallet,
-  ChartNoAxesCombined,
-  Layers,
-  Gem,
-} from "lucide-react";
+import { ArrowUpRight, Bell, CheckCheck } from "lucide-react";
 import { convert, type Entry, type Holding, type Quote } from "@/lib/finance";
 import type { Budget, Notification, Snapshot } from "@/lib/models";
 import type { DailyClose } from "@/lib/history";
 import {
   cashBudgetAllowance,
-  expenseCategories,
   monthLabel,
   type CashMonth,
 } from "@/lib/cash-flow";
-import { accountOverview, spendingForecast } from "@/lib/overview";
-import { DailyGain, History, Range, safeGain } from "./financial-widgets";
+import { accountOverview } from "@/lib/overview";
+import { DailyGain, History, Range } from "./financial-widgets";
 import { ExpenseOverview } from "./cash-flow";
 import { Money, Empty } from "./primitives";
+import { HoldingIcon } from "./holding-icon";
 import { importReviewPath } from "@/lib/import-categories";
 
 export function MetricCards({
@@ -67,29 +57,6 @@ export type FinancialHeroProps = {
   allActivity: () => void;
   budgetControls?: ReactNode;
 };
-
-export function MobilePageActions(props: FinancialHeroProps) {
-  return props.asset === "cash" ? null : <AssetPageActions {...props} />;
-}
-function AssetPageActions(props: FinancialHeroProps) {
-  return (
-    <div className="mobile-page-actions">
-      {props.asset === "cash" ? (
-        <>
-          <button className="primary" onClick={props.income}>
-            + Income
-          </button>
-          <button onClick={props.expense}>− Expense</button>
-        </>
-      ) : (
-        <button className="primary" onClick={props.add}>
-          + {props.asset === "pokemon" ? "Add card" : "Add holding"}
-        </button>
-      )}
-      <button onClick={props.allActivity}>Filter activity</button>
-    </div>
-  );
-}
 
 export function portfolioSummary(
   positions: Holding[],
@@ -224,7 +191,6 @@ function AssetFinancialHero(props: FinancialHeroProps) {
     totals,
     errors,
     currency,
-    monthlyCash,
     entries,
     quotes,
     dailyCloses,
@@ -233,27 +199,27 @@ function AssetFinancialHero(props: FinancialHeroProps) {
     range,
     setRange,
   } = props;
-  const cash = asset === "cash";
   const positions = holdings.filter((h) => h.asset === asset && h.quantity > 0);
   const summary = portfolioSummary(positions, rates, currency);
+  const accounts = accountOverview(totals, errors);
+  const share = accounts.accounts.find(
+    (account) => account.asset === asset,
+  )?.percentage;
   const money = (value: number | null) =>
     value !== null && Number.isFinite(value) ? (
       <Money value={value} currency={currency} />
     ) : (
       "—"
     );
-  const categories = expenseCategoriesSafe(
-    monthlyCash.entries,
-    currency,
-    rates,
-  );
   const ranked = positions
-    .map((h) => ({ holding: h, stats: portfolioSummary([h], rates, currency) }))
+    .map((holding) => ({
+      holding,
+      stats: portfolioSummary([holding], rates, currency),
+    }))
     .sort(
       (a, b) => (b.stats.percent ?? -Infinity) - (a.stats.percent ?? -Infinity),
     )
     .slice(0, 3);
-  const title = cash ? "Monthly net cash flow" : "Portfolio value";
   const name = {
     cash: "Cash flow",
     stocks: "Stocks",
@@ -261,33 +227,24 @@ function AssetFinancialHero(props: FinancialHeroProps) {
     pokemon: "Pokémon",
   }[asset];
   return (
-    <div className="hero-bento financial-hero">
-      <section className="hero-card hero-chart-card panel">
-        <span className="hero-eyebrow">
-          {cash ? monthLabel(monthlyCash.month) : `${name} portfolio`}
-        </span>
-        <h2>{title}</h2>
+    <div className="hero-bento financial-hero cash-expense-bento asset-workspace-bento">
+      <section className="hero-card hero-chart-card cash-expense-chart asset-performance-card panel">
+        <span className="hero-eyebrow">{name} portfolio</span>
+        <h2>Portfolio value</h2>
         <div className="hero-figure">
-          {money(cash ? monthlyCash.net : errors[asset] ? null : totals[asset])}
+          {money(errors[asset] ? null : summary.value)}
         </div>
-        {!cash && (
-          <div className="glass-pill hero-return">
-            <span>Unrealized gain / loss</span>
-            {safeGain(positions, rates, currency, (v) =>
-              new Intl.NumberFormat(undefined, {
-                style: "currency",
-                currency,
-              }).format(v),
-            )}
-          </div>
-        )}
+        <div className="glass-pill hero-return asset-daily-return">
+          <span>Today’s gain / loss</span>
+          <DailyGain holdings={positions} rates={rates} currency={currency} />
+        </div>
         <div className="hero-chart-controls">
-          <span>{cash ? "Income & expenses" : "Performance"}</span>
+          <span>Performance</span>
           <Range value={range} change={setRange} />
         </div>
         <div className="hero-chart">
           <History
-            entries={cash ? monthlyCash.entries : entries}
+            entries={entries}
             quotes={quotes}
             rates={rates}
             currency={currency}
@@ -296,118 +253,64 @@ function AssetFinancialHero(props: FinancialHeroProps) {
             range={range}
             asset={asset}
             startAction={
-              <button onClick={props.add}>
-                Add your first {cash ? "transaction" : "holding"}
-              </button>
+              <button onClick={props.add}>Add your first holding</button>
             }
           />
         </div>
       </section>
-      <section className="hero-card hero-side-card panel">
-        <span className="hero-eyebrow">
-          {cash ? "This month’s cash movement" : "Your portfolio, at a glance"}
-        </span>
-        <div className="hero-comparison">
+      <section className="hero-card cash-budget-summary asset-summary-card panel">
+        <span className="hero-eyebrow">Your portfolio, at a glance</span>
+        <div className="cash-summary-grid">
           <div>
-            <span>{cash ? "Money in" : "Cost basis"}</span>
-            <strong>{money(cash ? monthlyCash.income : summary.cost)}</strong>
+            <span>Total invested</span>
+            <strong>{money(summary.cost)}</strong>
+            <small>Cost of current holdings</small>
           </div>
           <div>
-            <span>{cash ? "Money out" : "Market value"}</span>
-            <strong>
-              {money(
-                cash
-                  ? monthlyCash.expenses
-                  : errors[asset]
-                    ? null
-                    : summary.value,
-              )}
-            </strong>
+            <span>Current value</span>
+            <strong>{money(errors[asset] ? null : summary.value)}</strong>
+            <small>Saved market prices</small>
+          </div>
+          <div>
+            <span>Unrealized return</span>
+            <strong>{money(errors[asset] ? null : summary.gain)}</strong>
+            <small>
+              {summary.percent === null || errors[asset]
+                ? "Comparison unavailable"
+                : `${summary.percent >= 0 ? "+" : ""}${summary.percent.toFixed(2)}% on current holdings`}
+            </small>
+          </div>
+          <div>
+            <span>Portfolio share</span>
+            <strong>{share == null ? "—" : `${share.toFixed(1)}%`}</strong>
+            <small>Of all tracked assets</small>
           </div>
         </div>
-        {!cash && (
-          <div className="glass-pill hero-return">
-            <span>Today’s gain / loss</span>
-            <DailyGain holdings={positions} rates={rates} currency={currency} />
-          </div>
-        )}
-        <div className="hero-quick-actions">
-          {cash ? (
-            <>
-              <button onClick={props.income}>
-                <Plus size={15} />
-                Income
-              </button>
-              <button
-                onClick={props.allActivity}
-                aria-label="Show all transaction types"
-              >
-                <ArrowDownLeft size={16} />
-                All activity
-              </button>
-              <button onClick={props.expense}>− Expense</button>
-            </>
-          ) : (
-            <>
-              <button onClick={props.add}>
-                <Plus size={15} />
-                {asset === "pokemon" ? "Add card" : "Buy / Add"}
-              </button>
-              <button
-                disabled={!positions.length}
-                onClick={() =>
-                  document.getElementById("holding-list")?.scrollIntoView({
-                    behavior: matchMedia("(prefers-reduced-motion: reduce)")
-                      .matches
-                      ? "auto"
-                      : "smooth",
-                  })
-                }
-              >
-                − Sell / Log
-              </button>
-            </>
-          )}
-        </div>
-        <div className="hero-stack">
+        <div className="hero-stack asset-performer-stack">
           <header>
-            <h3>{cash ? "Spending by category" : "Top performers"}</h3>
-            <span>{cash ? "Share of spending" : "Return"}</span>
+            <h3>Top performers</h3>
+            <span>Return</span>
           </header>
-          {cash ? (
-            categories.length ? (
-              categories.slice(0, 3).map((category) => (
-                <div className="glass-row" key={category.category}>
-                  <span className="glass-row-icon">
-                    <Wallet size={17} />
-                  </span>
-                  <div>
-                    <strong>{category.category}</strong>
-                    <small>{money(category.amount)}</small>
-                  </div>
-                  <b>{category.percentage.toFixed(1)}%</b>
-                </div>
-              ))
-            ) : (
-              <div className="glass-row hero-stack-empty">
-                Your spending categories appear after your first expense.
-              </div>
-            )
-          ) : ranked.length ? (
+          {ranked.length ? (
             ranked.map(({ holding, stats }) => (
-              <div className="glass-row" key={holding.symbol}>
-                {holding.image ? (
-                  <img src={holding.image} alt="" width={32} height={38} />
-                ) : (
-                  <span className="glass-row-icon">
-                    <ChartNoAxesCombined size={17} />
-                  </span>
-                )}
+              <div
+                className="glass-row"
+                key={`${holding.symbol}:${holding.currency}`}
+              >
+                <HoldingIcon holding={holding} />
                 <div>
                   <strong>{holding.name || holding.symbol}</strong>
                   <small>{holding.symbol}</small>
                 </div>
-                <b>
+                <b
+                  className={
+                    stats.percent === null
+                      ? ""
+                      : stats.percent >= 0
+                        ? "positive"
+                        : "negative"
+                  }
+                >
                   {stats.percent === null
                     ? "—"
                     : `${stats.percent >= 0 ? "+" : ""}${stats.percent.toFixed(1)}%`}
@@ -421,136 +324,11 @@ function AssetFinancialHero(props: FinancialHeroProps) {
           )}
         </div>
         <p className="hero-footnote">
-          {cash
-            ? "Only this month’s recorded income and expenses count here."
-            : "Values use your saved market prices and exchange rates. Missing prices stay unavailable."}
+          Values use your saved market prices and exchange rates. Missing prices
+          stay unavailable.
         </p>
       </section>
     </div>
-  );
-}
-
-function expenseCategoriesSafe(
-  entries: Entry[],
-  currency: string,
-  rates: Record<string, number>,
-) {
-  try {
-    return expenseCategories(entries, currency, rates);
-  } catch {
-    return [];
-  }
-}
-
-export function FinancialMetrics(props: FinancialHeroProps) {
-  return props.asset === "cash" ? null : <AssetFinancialMetrics {...props} />;
-}
-function AssetFinancialMetrics(props: FinancialHeroProps) {
-  const { asset, holdings, currency, rates, totals, errors, monthlyCash } =
-    props;
-  const money = (value: number | null) =>
-    value !== null && Number.isFinite(value) ? (
-      <Money value={value} currency={currency} />
-    ) : (
-      "—"
-    );
-  const summary = portfolioSummary(
-    holdings.filter((h) => h.asset === asset),
-    rates,
-    currency,
-  );
-  const accounts = accountOverview(totals, errors);
-  const share = accounts.accounts.find((a) => a.asset === asset)?.percentage;
-  const forecast = spendingForecast({
-    entries: props.entries,
-    asOf: props.asOf,
-    currency,
-    rates,
-    availableCash: errors.cash ? null : totals.cash,
-    budgets: props.budgets,
-  });
-  return (
-    <aside className="ledger-secondary">
-      <MetricCards
-        items={
-          asset === "cash"
-            ? [
-                {
-                  label: "Income",
-                  value: money(monthlyCash.income),
-                  detail: "This month",
-                },
-                {
-                  label: "Expenses",
-                  value: money(monthlyCash.expenses),
-                  detail: "This month",
-                },
-                {
-                  label: "Savings rate",
-                  value:
-                    Number.isFinite(monthlyCash.net) && monthlyCash.income > 0
-                      ? `${((monthlyCash.net / monthlyCash.income) * 100).toFixed(1)}%`
-                      : "—",
-                  detail: "Net cash flow / income",
-                },
-                {
-                  label: "Projected month-end",
-                  value: money(forecast.remainingCash),
-                  detail: "At your recent spending pace",
-                },
-              ]
-            : [
-                {
-                  label: "Total invested",
-                  value: money(summary.cost),
-                  detail: "Cost of current holdings",
-                },
-                {
-                  label: "Current value",
-                  value: money(errors[asset] ? null : totals[asset]),
-                  detail: "Saved market prices",
-                },
-                {
-                  label: "Total return",
-                  value: money(errors[asset] ? null : summary.gain),
-                  detail:
-                    summary.percent === null
-                      ? "No comparison available"
-                      : `${summary.percent >= 0 ? "+" : ""}${summary.percent.toFixed(2)}% unrealized`,
-                },
-                {
-                  label: "Portfolio share",
-                  value: share == null ? "—" : `${share.toFixed(1)}%`,
-                  detail: "Of all tracked assets",
-                },
-              ]
-        }
-      />
-      {asset !== "cash" && (
-        <section className="panel allocation-bubble-card">
-          <span>Room to grow</span>
-          <div
-            className="allocation-bubble"
-            style={
-              {
-                "--bubble-share": `${Math.max(0, Math.min(share || 0, 100))}%`,
-              } as React.CSSProperties
-            }
-          >
-            <strong>{share == null ? "—" : `${share.toFixed(0)}%`}</strong>
-          </div>
-          <p>
-            Your{" "}
-            {asset === "stocks"
-              ? "stock investments"
-              : asset === "pokemon"
-                ? "Pokémon collection"
-                : "gold holdings"}{" "}
-            as a share of total net assets.
-          </p>
-        </section>
-      )}
-    </aside>
   );
 }
 
