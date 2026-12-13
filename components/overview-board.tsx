@@ -155,33 +155,6 @@ export function OverviewBoard(props: Props) {
           className="overview-wealth"
           aria-labelledby="overview-assets-heading"
         >
-          <svg
-            className="overview-market-art"
-            viewBox="0 0 240 160"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path d="M12 116H228M12 82H228M12 48H228" className="art-grid" />
-            <path
-              d="M16 119L52 103L78 109L111 72L143 84L179 48L214 56V132H16V119Z"
-              className="art-area"
-            />
-            <path
-              d="M16 119L52 103L78 109L111 72L143 84L179 48L214 56"
-              className="art-line"
-            />
-            <circle cx="179" cy="48" r="4" className="art-point" />
-            <rect x="28" y="130" width="12" height="18" rx="3" className="art-bar art-cash" />
-            <rect x="47" y="122" width="12" height="26" rx="3" className="art-bar art-stock" />
-            <rect x="66" y="126" width="12" height="22" rx="3" className="art-bar art-pokemon" />
-            <rect x="85" y="114" width="12" height="34" rx="3" className="art-bar art-gold" />
-            <rect x="160" y="5" width="49" height="64" rx="7" className="art-card" />
-            <path d="M168 14H192M168 54H201" className="art-card-line" />
-            <circle cx="184.5" cy="34" r="10" className="art-card-mark" />
-            <circle cx="210" cy="111" r="25" className="art-coin" />
-            <circle cx="210" cy="111" r="18" className="art-coin-inner" />
-            <path d="M214 99C212 97 204 98 204 103C204 111 216 107 216 115C216 121 207 123 202 119M210 95V127" className="art-coin-mark" />
-          </svg>
           <div className="overview-wealth-main">
             <h2 id="overview-assets-heading">Total net assets</h2>
             <div

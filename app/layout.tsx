@@ -7,6 +7,7 @@ import "./motion.css";
 import "./overview.css";
 import "./system.css";
 import "./home.css";
+import "./refinement.css";
 export const metadata = {
   title: "Folio — Your finances, together",
   description: "Your cash, investments and collections in one clear view.",

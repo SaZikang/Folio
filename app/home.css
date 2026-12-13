@@ -56,7 +56,7 @@
 .folio-system.page-dashboard .overview-currency {
   background: transparent;
   color: var(--home-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard :is(.overview-top-row, .overview-bottom-row) {
   display: grid;
@@ -170,7 +170,7 @@
 }
 .folio-system.page-dashboard .overview-wealth h2 {
   color: var(--home-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard .overview-total {
   color: var(--home-ink);
@@ -183,7 +183,7 @@
 .folio-system.page-dashboard .overview-weekly {
   color: var(--home-muted) !important;
   justify-content: flex-start;
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard
   .overview-weekly
@@ -217,7 +217,7 @@
 }
 .folio-system.page-dashboard .overview-cash-metrics > div > span {
   color: var(--home-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard .overview-cash-metrics strong {
   color: var(--home-ink);
@@ -226,7 +226,7 @@
 }
 .folio-system.page-dashboard .overview-period {
   color: var(--home-muted);
-  font-size: 14px;
+  font-size: 16px;
   text-align: left;
   margin-top: 18px;
 }
@@ -258,7 +258,7 @@
 }
 .folio-system.page-dashboard .overview-accounts .overview-panel-heading > span {
   color: var(--home-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard .overview-accounts .overview-account-list {
   display: block;
@@ -294,7 +294,7 @@
 }
 .folio-system.page-dashboard
   :is(.overview-account-name, .overview-account-value strong) {
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard
   :is(
@@ -303,7 +303,7 @@
     .overview-account-footnote
   ) {
   color: var(--home-muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 .folio-system.page-dashboard .overview-account-footnote {
@@ -323,11 +323,11 @@
   border-bottom: 0;
 }
 .folio-system.page-dashboard .overview-activity-description strong {
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard .overview-activity-description small {
   color: var(--home-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard .overview-panel-heading p,
 .folio-system.page-dashboard .overview-panel-heading > span,
@@ -340,7 +340,7 @@
 .folio-system.page-dashboard .overview-budget-note,
 .folio-system.page-dashboard .overview-activity-footer,
 .folio-system.page-dashboard .overview-more > summary > span {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 .folio-system.page-dashboard .overview-activity-empty p,
@@ -352,7 +352,7 @@
 .folio-system.page-dashboard .overview-forecast-empty a,
 .folio-system.page-dashboard .overview-panel-heading > a {
   min-height: 44px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard .overview-panel-heading > a {
   min-width: 44px;
@@ -517,7 +517,7 @@
     letter-spacing: -0.02em;
   }
   .folio-system.page-dashboard .overview-cash-metrics > div > span {
-    font-size: 14px;
+    font-size: 16px;
     gap: 5px;
   }
   .folio-system.page-dashboard .overview-cash-metrics svg {
@@ -536,7 +536,7 @@
     font-size: 32px;
   }
   .folio-system.page-dashboard .overview-activity-description small {
-    font-size: 14px;
+    font-size: 16px;
   }
   .folio-system.page-dashboard .overview-activity-icon {
     width: 31px;

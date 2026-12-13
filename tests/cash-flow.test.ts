@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   cashMonth,
+  cashBudgetAllowance,
   previousCashMonths,
   newestCashEntries,
   monthlyBudget,
@@ -71,7 +72,7 @@ test("expense overview exposes every category's amount and percentage, with no i
     month: "2026-10",
   };
   const html = renderToStaticMarkup(createElement(ExpenseOverview, props));
-  assert.match(html, /Expenses overview/);
+  assert.match(html, /Spending by category/);
   assert.match(html, /Food/);
   assert.match(html, /100\.00/);
   assert.match(html, /25\.0/);
@@ -246,7 +247,7 @@ test("reports count every category against a monthly total while retaining legac
   assert.equal(result.budgets[1].spent, 100);
 });
 
-test("transaction history renders only 20 newest saved rows and offers expansion for the remaining entries", () => {
+test("transaction history renders only 10 newest saved rows and offers expansion for the remaining entries", () => {
   const rows = Array.from({ length: 45 }, (_, index) =>
     entry({
       id: String(index),
@@ -265,11 +266,11 @@ test("transaction history renders only 20 newest saved rows and offers expansion
       remove: () => {},
     }),
   );
-  assert.equal((html.match(/aria-label="Edit entry"/g) || []).length, 20);
+  assert.equal((html.match(/aria-label="Edit entry"/g) || []).length, 10);
   assert.ok(html.indexOf("Receipt 44") < html.indexOf("Receipt 43"));
-  assert.ok(html.includes("Receipt 25"));
-  assert.ok(!html.includes("Receipt 24"));
-  assert.match(html, /Show 20 more/);
+  assert.ok(html.includes("Receipt 35"));
+  assert.ok(!html.includes("Receipt 34"));
+  assert.match(html, /Show 10 more/);
 });
 
 test("previous months show summary totals while their transaction details stay hidden until opened", () => {
@@ -292,4 +293,43 @@ test("previous months show summary totals while their transaction details stay h
   assert.match(html, /1,080\.00/);
   assert.ok(!html.includes("Hidden old receipt"));
   assert.ok(!html.includes("cash-transactions"));
+});
+
+test("remaining budget and daily allowance use converted limits and inclusive calendar days", () => {
+  const check = (
+    amount: number,
+    expenses: number,
+    asOf: string,
+    currency = "MYR",
+  ) =>
+    cashBudgetAllowance(
+      [budget({ category: MONTHLY_BUDGET, amount, currency })],
+      expenses,
+      "MYR",
+      rates,
+      asOf,
+    );
+  assert.deepEqual(check(1000, 400, "2026-12-14"), {
+    budget: 1000,
+    remaining: 600,
+    daily: 600 / 18,
+    daysLeft: 18,
+  });
+  assert.equal(check(1000, 400, "2026-12-31").daily, 600);
+  assert.equal(check(1000, 400, "2028-02-28").daysLeft, 2);
+  assert.equal(check(1000, 400, "2027-02-28").daysLeft, 1);
+  assert.deepEqual(check(100, 125, "2026-12-14"), {
+    budget: 100,
+    remaining: -25,
+    daily: 0,
+    daysLeft: 18,
+  });
+  assert.equal(check(100, 50, "2026-12-14", "USD").remaining, 350);
+  assert.equal(
+    cashBudgetAllowance([], 400, "MYR", rates, "2026-12-14").daily,
+    null,
+  );
+  assert.equal(check(100, NaN, "2026-12-14").remaining, null);
+  assert.equal(check(100, 50, "2026-12-14", "EUR").daily, null);
+  assert.equal(check(0, 0, "2026-12-14").daily, 0);
 });

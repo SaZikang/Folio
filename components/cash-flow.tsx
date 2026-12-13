@@ -83,11 +83,13 @@ export function ExpenseOverview({
   currency,
   rates,
   month,
+  embedded = false,
 }: {
   entries: Entry[];
   currency: string;
   rates: Record<string, number>;
   month: string;
+  embedded?: boolean;
 }) {
   let categories: ReturnType<typeof expenseCategories> = [],
     missing = false;
@@ -107,9 +109,15 @@ export function ExpenseOverview({
     );
   const total = categories.reduce((sum, item) => sum + item.amount, 0);
   return (
-    <section className="panel expense-overview">
+    <section
+      className={
+        embedded
+          ? "expense-overview expense-overview-embedded"
+          : "panel expense-overview"
+      }
+    >
       <div className="section-heading">
-        <h2>Expenses overview</h2>
+        <h2>Spending by category</h2>
         <span className="muted">{monthLabel(month)}</span>
       </div>
       {missing ? (

@@ -1,0 +1,330 @@
+/* Shared navigation and the compact monthly cash workspace. */
+body {
+  font-size: 16px;
+}
+:root .folio-system .sidebar nav a.active,
+:root .folio-system.page-dashboard .sidebar nav a.active {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+}
+:root .folio-system .sidebar nav a {
+  font-size: 16px;
+  min-height: 50px;
+}
+.folio-system .overview-market-art {
+  display: none;
+}
+.folio-system .hero-card::before,
+.folio-system .overview-wealth::before {
+  content: none;
+  background: none;
+}
+.folio-system .hero-bento.cash-expense-bento {
+  grid-template-columns: minmax(0, 1.15fr) minmax(350px, 0.85fr);
+  align-items: stretch;
+}
+.folio-system .cash-expense-chart,
+.folio-system .cash-budget-summary {
+  padding: 30px;
+}
+.folio-system .cash-expense-chart h2 {
+  font-size: 20px;
+}
+.folio-system .cash-expense-chart .hero-figure {
+  margin: 12px 0 20px;
+}
+.folio-system .expense-overview-embedded {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.folio-system .expense-overview-embedded > .section-heading {
+  margin-bottom: 0;
+}
+.folio-system .expense-overview-embedded > .section-heading h2 {
+  font-size: 16px;
+}
+.folio-system .expense-overview-embedded > .section-heading > .muted,
+.folio-system .expense-overview-embedded .expense-overview-total {
+  display: none;
+}
+.folio-system .expense-overview-embedded .dimensional-pie {
+  max-width: 340px;
+  margin: 0 auto;
+  min-height: 270px;
+}
+.folio-system .expense-overview-embedded .cash-pie-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 22px;
+}
+.folio-system .expense-overview-embedded .legend-row {
+  min-width: 0;
+  padding: 10px 0;
+}
+.folio-system .expense-overview-embedded .cash-category-label {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folio-system .expense-overview-embedded .expense-category-values {
+  font-size: 14px;
+}
+.folio-system .cash-budget-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.folio-system .cash-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 20px;
+}
+.folio-system .cash-summary-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.folio-system .cash-summary-grid > div > span {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+.folio-system .cash-summary-grid strong {
+  font-size: clamp(23px, 2.2vw, 34px);
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+}
+.folio-system .cash-summary-grid small {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.folio-system .cash-monthly-budget {
+  padding-top: 22px;
+  border-top: 1px solid var(--border-subtle);
+}
+.folio-system .cash-monthly-budget h2 {
+  font-size: 18px;
+}
+.folio-system .cash-monthly-budget .budget {
+  margin: 0 0 10px;
+}
+.folio-system .cash-monthly-budget .empty {
+  min-height: 0;
+  padding: 10px 0;
+  text-align: left;
+  align-items: flex-start;
+}
+.folio-system .cash-monthly-budget .empty-mark {
+  display: none;
+}
+.folio-system .cash-monthly-budget .empty h3 {
+  font-size: 17px;
+  margin: 4px 0;
+}
+.folio-system .cash-monthly-budget .empty p {
+  font-size: 14px;
+}
+.folio-system .cash-budget-summary .hero-footnote {
+  margin: auto 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.folio-system .cash-ledger-bento {
+  grid-template-columns: minmax(0, 1fr);
+}
+.folio-system .cash-ledger-bento .ledger-primary {
+  min-width: 0;
+  display: block;
+}
+.activity-filter-drawer {
+  position: relative;
+  margin: 0 0 14px;
+}
+.activity-filter-drawer > summary {
+  list-style: none;
+}
+.activity-filter-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+.cash-filter-drawer {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 44px;
+}
+.cash-filter-drawer > summary {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 44px;
+  margin-left: auto;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+}
+.cash-filter-drawer[open] > summary {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+}
+.cash-filter-drawer .activity-filter-content {
+  position: absolute;
+  z-index: 40;
+  top: 56px;
+  right: 0;
+  width: min(760px, 100%);
+  box-shadow: var(--shadow-popover);
+  padding: 22px;
+}
+.folio-system .activity-filter-content .filters {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: 16px;
+  gap: 14px;
+}
+.folio-system .activity-filter-content .filters label {
+  font-size: 14px;
+}
+.folio-system .activity-filter-content .category-filter-pills {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.asset-filter-drawer > summary {
+  display: none;
+}
+.filter-active-dot {
+  width: 7px;
+  height: 7px;
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  background: var(--positive-text);
+  border-radius: 50%;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.folio-system .cash-transactions th {
+  font-size: 14px;
+}
+.folio-system .cash-transactions td {
+  font-size: 16px;
+}
+@media (max-width: 1100px) {
+  .folio-system .hero-bento.cash-expense-bento {
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 0.9fr);
+  }
+  .folio-system .cash-expense-chart,
+  .folio-system .cash-budget-summary {
+    padding: 24px;
+  }
+  .folio-system .cash-summary-grid strong {
+    font-size: 25px;
+  }
+  .folio-system .expense-overview-embedded .cash-pie-legend {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 767px) {
+  .folio-system .hero-bento.cash-expense-bento {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin: 0 0 20px;
+    padding: 0;
+  }
+  .folio-system .cash-expense-chart,
+  .folio-system .cash-budget-summary {
+    margin: 0;
+    border-radius: 24px;
+    padding: 22px 18px;
+    text-align: left;
+  }
+  .folio-system .cash-expense-chart .hero-figure {
+    font-size: clamp(36px, 9vw, 46px);
+  }
+  .folio-system .cash-expense-chart h2 {
+    display: block;
+    text-align: left;
+  }
+  .folio-system .cash-summary-grid {
+    gap: 24px 18px;
+  }
+  .folio-system .cash-summary-grid strong {
+    font-size: clamp(22px, 5.9vw, 28px);
+  }
+  .folio-system .cash-summary-grid small {
+    font-size: 13px;
+  }
+  .folio-system .page-heading:has(+ .notice) {
+    margin-bottom: 18px;
+  }
+  :root .folio-system.page-cash .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  :root .folio-system.page-cash .page-heading .page-actions {
+    display: flex;
+    margin-left: auto;
+  }
+  .folio-system.page-cash .page-heading .context-pill {
+    display: none;
+  }
+  .folio-system.page-cash .page-heading .primary {
+    font-size: 14px;
+    min-height: 44px;
+    padding: 10px 15px;
+  }
+  .cash-filter-drawer .activity-filter-content {
+    width: 100%;
+    padding: 18px;
+  }
+  .folio-system .activity-filter-content .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .folio-system .activity-filter-content .filters label:first-child {
+    grid-column: 1 / -1;
+  }
+  .folio-system .activity-filter-content .filters input {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+  }
+  .folio-system .cash-ledger-bento {
+    margin: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 767px) {
+  :root .folio-system.page-cash .hero-bento.cash-expense-bento {
+    background: none;
+    padding: 0;
+  }
+  :root .folio-system.page-cash .hero-bento.cash-expense-bento > .hero-card {
+    background: var(--hero-gradient);
+    border: 1px solid var(--border-subtle);
+    border-radius: 24px;
+    box-shadow: var(--shadow-card);
+    padding: 22px 18px;
+    margin: 0;
+  }
+}

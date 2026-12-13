@@ -63,3 +63,10 @@ Received money is retained as a pending income decision, never counted before ap
 Cash Flow review lists only unanswered events. Saved and dismissed decisions disappear from the review inbox; resolved Folio notifications become read. Device retries remain idempotent and account/source scoped.
 
 Gamble is physically stored as one signed monthly net cash entry per account, using the account currency. Positive totals are income, negative totals expenses, zero totals remain a zero Gamble summary. The latest saved Gamble transaction supplies the displayed date. Further Gamble saves merge into that entry, replacing the previous ledger rows and updating import links. Private recovery snapshots are retained without exposing the originals in transaction history. Editing/deleting the monthly row edits/deletes the monthly summary, not individual wagers. Mixed-source consolidated rows are detached from an individual CSV import, so undoing one CSV cannot delete the combined total.
+
+
+## Compact monthly Cash Flow — December 14, 2026
+
+Cash Flow leads with monthly expenses and one expense-category doughnut. Hover, keyboard focus and touch show the category amount and share. The adjacent summary consolidates money in, net cash flow, remaining budget and daily allowance, with the existing monthly budget edit/remove controls. Remaining budget is the configured monthly limit converted into the workspace currency minus this month's expenses. Daily allowance divides a positive remainder by calendar days left including today; an exceeded budget shows the negative remainder and a zero daily allowance. Missing budget/rates show an unavailable value rather than a spending allowance.
+
+Transaction filters live behind one filter icon, with search, type, dates, category and reset controls. History shows the newest ten saved transactions first and expands ten at a time. Prior-month archives and pending-import review remain available. Only the top-right Add transaction action is shown on Cash Flow. Shared navigation uses the same dark active pill on Overview and all other pages, small text is enlarged, and the decorative overview illustration has been removed.

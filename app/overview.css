@@ -26,14 +26,14 @@
 .overview-heading p {
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .overview-currency {
   padding: 7px 13px;
   border: 1px solid #244c401c;
   border-radius: 20px;
   color: var(--overview-ink);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .overview-top-row,
@@ -52,7 +52,7 @@
   padding: 14px 0 4px 2px;
 }
 .overview-wealth h2 {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
   letter-spacing: 0;
   color: var(--muted);
@@ -75,7 +75,7 @@
   flex-wrap: wrap;
   gap: 8px;
   min-height: 27px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .overview-change-badge {
@@ -94,7 +94,7 @@
   color: var(--muted);
 }
 .overview-wealth-note {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin: 10px 0 30px;
 }
@@ -109,7 +109,7 @@
   align-items: center;
   gap: 5px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .overview-cash-metrics strong {
   display: block;
@@ -122,7 +122,7 @@
 }
 .overview-period {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 15px;
 }
 .overview .panel {
@@ -146,11 +146,11 @@
 }
 .overview-panel-heading > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .overview-panel-heading p {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .overview-panel-heading > a {
@@ -213,10 +213,10 @@
   background: color-mix(in srgb, var(--account-color) 18%, transparent);
 }
 .overview-account-name {
-  font-size: 13px;
+  font-size: 15px;
 }
 .overview-account-name small {
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 2px;
 }
 .overview-account-value {
@@ -226,11 +226,11 @@
   overflow-wrap: anywhere;
 }
 .overview-account-value strong {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
 }
 .overview-account-value small {
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 1px;
 }
 .overview-account-link {
@@ -244,7 +244,7 @@
 }
 .overview-account-footnote {
   margin: 14px 0 0;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .overview .overview-transactions {
@@ -279,19 +279,19 @@
 }
 .overview-activity-description strong {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .overview-activity-description small {
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 3px;
   overflow-wrap: anywhere;
 }
 .overview-activity-amount {
-  font-size: 13px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -300,19 +300,19 @@
   width: 100%;
   margin-top: 12px;
   min-height: 36px;
-  font-size: 12px;
+  font-size: 14px;
   justify-content: space-between;
 }
 .overview-expand span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .overview-activity-footer {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   border-top: 1px solid var(--line);
   padding-top: 15px;
   margin-top: 18px;
@@ -336,11 +336,11 @@
 }
 .overview-activity-empty p {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   max-width: 32ch;
 }
 .overview-activity-empty button {
-  font-size: 12px;
+  font-size: 14px;
   min-height: 36px;
 }
 .overview .overview-forecast {
@@ -355,7 +355,7 @@
 }
 .overview-forecast-label {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: #d2e3d8;
 }
 .overview-forecast-total {
@@ -370,7 +370,7 @@
 }
 .overview-forecast-explanation {
   color: #d2e3d8;
-  font-size: 11px;
+  font-size: 13px;
   min-height: 33px;
   margin: 0 0 14px;
 }
@@ -418,7 +418,7 @@
   align-items: center;
   justify-content: space-between;
   margin: 0 12px 3px;
-  font-size: 10px;
+  font-size: 12px;
   color: #d2e3d8;
 }
 .overview-forecast-tooltip strong {
@@ -428,7 +428,7 @@
 .overview-forecast-axis {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 12px;
   color: #d2e3d8;
   margin: 0 12px;
 }
@@ -440,7 +440,7 @@
   border-top: 1px solid #ffffff24;
 }
 .overview-forecast-stats span {
-  font-size: 10px;
+  font-size: 12px;
   color: #d2e3d8;
 }
 .overview-forecast-stats strong {
@@ -455,11 +455,11 @@
   padding: 9px 11px;
   border-radius: 7px;
   margin: 15px 0 0;
-  font-size: 11px;
+  font-size: 13px;
   color: #e8f0d8;
 }
 .overview-forecast-footnote {
-  font-size: 10px;
+  font-size: 12px;
   color: #d2e3d8;
   margin-top: 16px;
   line-height: 1.6;
@@ -482,7 +482,7 @@
   letter-spacing: -0.3px;
 }
 .overview-forecast-empty p {
-  font-size: 12px;
+  font-size: 14px;
   color: #d2e3d8;
   max-width: 30ch;
 }
@@ -490,7 +490,7 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: 14px;
   padding: 6px 0;
   border-bottom: 1px solid #ffffff4d;
 }
@@ -500,11 +500,11 @@
 .overview-more > summary {
   cursor: pointer;
   padding: 10px 2px 20px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text);
 }
 .overview-more > summary > span {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   margin-left: 12px;
 }
@@ -575,10 +575,10 @@
     font-size: 23px;
   }
   .overview-heading p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .overview-currency {
-    font-size: 9px;
+    font-size: 11px;
     padding: 5px 8px;
     margin-top: 3px;
   }
@@ -591,7 +591,7 @@
     padding-top: 16px;
   }
   .overview-cash-metrics > div > span {
-    font-size: 10px;
+    font-size: 12px;
     gap: 3px;
   }
   .overview-cash-metrics > div > span svg {
@@ -602,11 +602,11 @@
     letter-spacing: -0.4px;
   }
   .overview-period {
-    font-size: 10px;
+    font-size: 12px;
   }
   .overview-weekly,
   .overview-wealth-note {
-    font-size: 10px;
+    font-size: 12px;
   }
   .overview-top-row {
     margin-bottom: 16px;
@@ -626,7 +626,7 @@
   }
   .overview-account-name,
   .overview-account-value strong {
-    font-size: 12px;
+    font-size: 14px;
   }
   .overview-activity-row {
     gap: 8px;
@@ -638,10 +638,10 @@
   }
   .overview-activity-description strong,
   .overview-activity-amount {
-    font-size: 11px;
+    font-size: 13px;
   }
   .overview-activity-description small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .overview-more > summary > span {
     display: block;

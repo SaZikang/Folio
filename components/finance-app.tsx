@@ -1,12 +1,7 @@
 "use client";
 import { MotionMain, Startup, useStartup } from "./motion";
 import { AutoImportSettings, AutoImportInbox } from "./auto-import";
-import {
-  CashFlowPie,
-  CashTransactions,
-  PreviousCashMonths,
-  ExpenseOverview,
-} from "./cash-flow";
+import { CashTransactions, PreviousCashMonths } from "./cash-flow";
 import { cashMonth, monthLabel, monthlyBudget } from "@/lib/cash-flow";
 import { PokemonMarketHistory, PokemonLink } from "./pokemon-market";
 import type { DailyClose } from "@/lib/history";
@@ -40,6 +35,7 @@ import {
   ChevronUp,
   ChevronDown,
   MoreHorizontal,
+  SlidersHorizontal,
   Orbit,
   Hexagon,
   Flower2,
@@ -654,6 +650,39 @@ function FinanceWorkspace() {
     add: () => emptyEntry(),
     income: () => emptyEntry("income"),
     expense: () => emptyEntry("expense"),
+    budgetControls: (
+      <section className="cash-monthly-budget">
+        <div className="section-heading">
+          <h2>Monthly budget</h2>
+          <button onClick={() => setModal("budget")}>
+            <Plus size={16} />
+            Set budget
+          </button>
+        </div>
+        <BudgetList budgets={budgets} entries={month} rates={rates} />
+        {budgets.length > 0 && (
+          <button
+            className="quiet"
+            onClick={() =>
+              setConfirm({
+                title: "Remove monthly budget?",
+                run: async () => {
+                  const { error } = await db
+                    .from("budgets")
+                    .delete()
+                    .eq("user_id", uid!);
+                  if (error) throw error;
+                  await load();
+                  setConfirm(null);
+                },
+              })
+            }
+          >
+            Remove budget
+          </button>
+        )}
+      </section>
+    ),
     allActivity: () => {
       setFilter("all");
       setCashCategory("All categories");
@@ -1085,97 +1114,135 @@ function FinanceWorkspace() {
                       uid={uid!}
                     />
                   )}
-                  <div className="ledger-bento">
+                  <div
+                    className={`ledger-bento ${page === "cash" ? "cash-ledger-bento" : ""}`}
+                  >
                     <div className="ledger-primary">
                       <MobilePageActions {...financialHeroProps} />
-                      <div className="filters panel" id="activity-filters">
-                        <label>
-                          Search
-                          <input
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder={
-                              page === "cash"
-                                ? "Search transactions"
-                                : "Search holdings"
-                            }
-                          />
-                        </label>
-                        <label>
-                          Type
-                          <SelectField
-                            label="Activity type"
-                            value={filter}
-                            onValueChange={setFilter}
-                            options={[
-                              { value: "all", label: "All activity" },
-                              ...(page === "cash"
-                                ? ["income", "expense"]
-                                : ["buy", "sell"]
-                              ).map((k) => ({
-                                value: k,
-                                label: k[0].toUpperCase() + k.slice(1),
-                              })),
-                            ]}
-                          />
-                        </label>
-                        <label>
-                          From
-                          <input
-                            type="date"
-                            value={
-                              page === "cash"
-                                ? from >= currentMonth + "-01"
-                                  ? from
-                                  : currentMonth + "-01"
-                                : from
-                            }
-                            min={
-                              page === "cash" ? currentMonth + "-01" : undefined
-                            }
-                            max={to}
-                            onChange={(e) => setFrom(e.target.value)}
-                          />
-                        </label>
-                        <label>
-                          To
-                          <input
-                            type="date"
-                            value={to}
-                            min={
-                              page === "cash" ? currentMonth + "-01" : undefined
-                            }
-                            max={calendarDay}
-                            onChange={(e) => setTo(e.target.value)}
-                          />
-                        </label>
-                      </div>
-                      {page === "cash" && (
-                        <div
-                          className="category-filter-pills"
-                          aria-label="Filter transactions by category"
+                      <details
+                        className={`activity-filter-drawer ${page === "cash" ? "cash-filter-drawer" : "asset-filter-drawer"}`}
+                        open={page === "cash" ? undefined : true}
+                        id="activity-filters"
+                      >
+                        <summary
+                          aria-label="Filter transactions"
+                          title="Filter transactions"
                         >
-                          {[
-                            "All categories",
-                            ...new Set(
-                              monthlyCash.entries
-                                .map((entry) => entry.category)
-                                .filter(Boolean),
-                            ),
-                          ].map((category) => (
-                            <button
-                              key={category}
-                              className={
-                                cashCategory === category ? "selected" : ""
-                              }
-                              aria-pressed={cashCategory === category}
-                              onClick={() => setCashCategory(category)}
+                          <SlidersHorizontal size={21} />
+                          <span className="sr-only">Filter transactions</span>
+                          {(query ||
+                            filter !== "all" ||
+                            cashCategory !== "All categories" ||
+                            from) && <i className="filter-active-dot" />}
+                        </summary>
+                        <div className="activity-filter-content panel">
+                          <div className="filters">
+                            <label>
+                              Search
+                              <input
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder={
+                                  page === "cash"
+                                    ? "Search transactions"
+                                    : "Search holdings"
+                                }
+                              />
+                            </label>
+                            <label>
+                              Type
+                              <SelectField
+                                label="Activity type"
+                                value={filter}
+                                onValueChange={setFilter}
+                                options={[
+                                  { value: "all", label: "All activity" },
+                                  ...(page === "cash"
+                                    ? ["income", "expense"]
+                                    : ["buy", "sell"]
+                                  ).map((k) => ({
+                                    value: k,
+                                    label: k[0].toUpperCase() + k.slice(1),
+                                  })),
+                                ]}
+                              />
+                            </label>
+                            <label>
+                              From
+                              <input
+                                type="date"
+                                value={
+                                  page === "cash"
+                                    ? from >= currentMonth + "-01"
+                                      ? from
+                                      : currentMonth + "-01"
+                                    : from
+                                }
+                                min={
+                                  page === "cash"
+                                    ? currentMonth + "-01"
+                                    : undefined
+                                }
+                                max={to}
+                                onChange={(e) => setFrom(e.target.value)}
+                              />
+                            </label>
+                            <label>
+                              To
+                              <input
+                                type="date"
+                                value={to}
+                                min={
+                                  page === "cash"
+                                    ? currentMonth + "-01"
+                                    : undefined
+                                }
+                                max={calendarDay}
+                                onChange={(e) => setTo(e.target.value)}
+                              />
+                            </label>
+                          </div>
+                          {page === "cash" && (
+                            <div
+                              className="category-filter-pills"
+                              aria-label="Filter transactions by category"
                             >
-                              {category}
-                            </button>
-                          ))}
+                              {[
+                                "All categories",
+                                ...new Set(
+                                  monthlyCash.entries
+                                    .map((entry) => entry.category)
+                                    .filter(Boolean),
+                                ),
+                              ].map((category) => (
+                                <button
+                                  key={category}
+                                  className={
+                                    cashCategory === category ? "selected" : ""
+                                  }
+                                  aria-pressed={cashCategory === category}
+                                  onClick={() => setCashCategory(category)}
+                                >
+                                  {category}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          <button
+                            className="quiet"
+                            type="button"
+                            onClick={() => {
+                              setQuery("");
+                              setFilter("all");
+                              setCashCategory("All categories");
+                              setFrom("");
+                              setTo(calendarDay);
+                            }}
+                          >
+                            Reset filters
+                          </button>
                         </div>
-                      )}
+                      </details>
                       {assetPage && (
                         <section
                           className="panel holdings-panel"
@@ -1551,32 +1618,6 @@ function FinanceWorkspace() {
                     <FinancialMetrics {...financialHeroProps} />
                   </div>
                   {page === "cash" && (
-                    <details className="panel cash-breakdown">
-                      <summary>Income & category breakdown</summary>
-                      <div className="cash-chart-grid">
-                        <section className="panel">
-                          <div className="section-heading">
-                            <h2>Income & expenses</h2>
-                            <span className="muted">
-                              {monthLabel(currentMonth)}
-                            </span>
-                          </div>
-                          <CashFlowPie
-                            income={monthlyCash.income}
-                            expenses={monthlyCash.expenses}
-                            currency={prefs.base_currency}
-                          />
-                        </section>
-                        <ExpenseOverview
-                          entries={month}
-                          currency={prefs.base_currency}
-                          rates={rates}
-                          month={currentMonth}
-                        />
-                      </div>
-                    </details>
-                  )}
-                  {page === "cash" && (
                     <AutoImportInbox
                       key={uid}
                       uid={uid!}
@@ -1586,41 +1627,6 @@ function FinanceWorkspace() {
                   )}
                   {page === "cash" && (
                     <div className="chart-grid">
-                      <section className="panel">
-                        <div className="section-heading">
-                          <h2>Monthly budget</h2>
-                          <button onClick={() => setModal("budget")}>
-                            <Plus size={16} />
-                            Set budget
-                          </button>
-                        </div>
-                        <BudgetList
-                          budgets={budgets}
-                          entries={month}
-                          rates={rates}
-                        />
-                        {budgets.length > 0 && (
-                          <button
-                            className="quiet"
-                            onClick={() =>
-                              setConfirm({
-                                title: "Remove monthly budget?",
-                                run: async () => {
-                                  const { error } = await db
-                                    .from("budgets")
-                                    .delete()
-                                    .eq("user_id", uid!);
-                                  if (error) throw error;
-                                  await load();
-                                  setConfirm(null);
-                                },
-                              })
-                            }
-                          >
-                            Remove budget
-                          </button>
-                        )}
-                      </section>
                       <section className="panel">
                         <div className="section-heading">
                           <h2>Monthly recurring</h2>

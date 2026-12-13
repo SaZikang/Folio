@@ -3,7 +3,7 @@ import { convert, type Entry } from "./finance";
 import type { Budget } from "./models";
 
 export const MONTHLY_BUDGET = "Monthly total";
-export const TRANSACTION_PAGE_SIZE = 20;
+export const TRANSACTION_PAGE_SIZE = 10;
 
 export function expenseCategories(
   entries: Entry[],
@@ -163,4 +163,38 @@ export function monthlySpending(
       new Decimal(0),
     )
     .toNumber();
+}
+
+/** Calendar-day allowance includes today; an exceeded budget permits no further spending. */
+export function cashBudgetAllowance(
+  budgets: Budget[],
+  expenses: number,
+  currency: string,
+  rates: Record<string, number>,
+  asOf: string,
+) {
+  const [year, month, day] = asOf.split("-").map(Number);
+  const daysLeft = new Date(Date.UTC(year, month, 0)).getUTCDate() - day + 1;
+  const unavailable = { budget: null, remaining: null, daily: null, daysLeft };
+  const configured = monthlyBudget(budgets, currency, rates);
+  if (!configured) return unavailable;
+  try {
+    const budget = convert(
+      configured.amount,
+      configured.currency,
+      currency,
+      rates,
+    );
+    if (!Number.isFinite(budget) || !Number.isFinite(expenses))
+      return unavailable;
+    const remaining = new Decimal(budget).minus(expenses).toNumber();
+    return {
+      budget,
+      remaining,
+      daily: Math.max(0, remaining) / daysLeft,
+      daysLeft,
+    };
+  } catch {
+    return unavailable;
+  }
 }

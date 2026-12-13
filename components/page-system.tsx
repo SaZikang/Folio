@@ -15,9 +15,15 @@ import {
 import { convert, type Entry, type Holding, type Quote } from "@/lib/finance";
 import type { Budget, Notification, Snapshot } from "@/lib/models";
 import type { DailyClose } from "@/lib/history";
-import { expenseCategories, monthLabel, type CashMonth } from "@/lib/cash-flow";
+import {
+  cashBudgetAllowance,
+  expenseCategories,
+  monthLabel,
+  type CashMonth,
+} from "@/lib/cash-flow";
 import { accountOverview, spendingForecast } from "@/lib/overview";
 import { DailyGain, History, Range, safeGain } from "./financial-widgets";
+import { ExpenseOverview } from "./cash-flow";
 import { Money, Empty } from "./primitives";
 import { importReviewPath } from "@/lib/import-categories";
 
@@ -59,9 +65,13 @@ export type FinancialHeroProps = {
   income: () => void;
   expense: () => void;
   allActivity: () => void;
+  budgetControls?: ReactNode;
 };
 
 export function MobilePageActions(props: FinancialHeroProps) {
+  return props.asset === "cash" ? null : <AssetPageActions {...props} />;
+}
+function AssetPageActions(props: FinancialHeroProps) {
   return (
     <div className="mobile-page-actions">
       {props.asset === "cash" ? (
@@ -117,7 +127,97 @@ export function portfolioSummary(
   }
 }
 
+export function CashExpenseHero(props: FinancialHeroProps) {
+  const { monthlyCash, currency, rates, budgets, asOf } = props;
+  const allowance = cashBudgetAllowance(
+    budgets,
+    monthlyCash.expenses,
+    currency,
+    rates,
+    asOf,
+  );
+  const money = (amount: number | null) =>
+    amount !== null && Number.isFinite(amount) ? (
+      <Money value={amount} currency={currency} />
+    ) : (
+      "—"
+    );
+  return (
+    <div className="hero-bento cash-expense-bento">
+      <section className="hero-card cash-expense-chart panel">
+        <span className="hero-eyebrow">{monthLabel(monthlyCash.month)}</span>
+        <h2>Monthly expenses</h2>
+        <div className="hero-figure">{money(monthlyCash.expenses)}</div>
+        <ExpenseOverview
+          entries={monthlyCash.entries}
+          currency={currency}
+          rates={rates}
+          month={monthlyCash.month}
+          embedded
+        />
+      </section>
+      <section
+        className="hero-card cash-budget-summary panel"
+        aria-label="Monthly cash and budget summary"
+      >
+        <span className="hero-eyebrow">Your month, at a glance</span>
+        <div className="cash-summary-grid">
+          <div>
+            <span>Money in</span>
+            <strong>{money(monthlyCash.income)}</strong>
+            <small>Income this month</small>
+          </div>
+          <div>
+            <span>Net cash flow</span>
+            <strong>{money(monthlyCash.net)}</strong>
+            <small>Income minus expenses</small>
+          </div>
+          <div>
+            <span>Remaining budget</span>
+            <strong
+              className={
+                allowance.remaining !== null && allowance.remaining < 0
+                  ? "loss"
+                  : ""
+              }
+            >
+              {money(allowance.remaining)}
+            </strong>
+            <small>
+              {allowance.budget === null
+                ? "Set a monthly budget below"
+                : allowance.remaining! < 0
+                  ? "Over your monthly budget"
+                  : "Monthly budget minus expenses"}
+            </small>
+          </div>
+          <div>
+            <span>Daily allowance</span>
+            <strong>{money(allowance.daily)}</strong>
+            <small>{allowance.daysLeft} days left · including today</small>
+          </div>
+        </div>
+        {props.budgetControls}
+        <p className="hero-footnote">
+          Daily allowance divides your remaining budget across the days left
+          this month.{" "}
+          {allowance.remaining !== null && allowance.remaining < 0
+            ? "You are over budget; the daily allowance is zero."
+            : "It updates as you record expenses."}
+        </p>
+      </section>
+    </div>
+  );
+}
+
 export function FinancialHero(props: FinancialHeroProps) {
+  return props.asset === "cash" ? (
+    <CashExpenseHero {...props} />
+  ) : (
+    <AssetFinancialHero {...props} />
+  );
+}
+function AssetFinancialHero(props: FinancialHeroProps) {
   const {
     asset,
     holdings,
@@ -343,6 +443,9 @@ function expenseCategoriesSafe(
 }
 
 export function FinancialMetrics(props: FinancialHeroProps) {
+  return props.asset === "cash" ? null : <AssetFinancialMetrics {...props} />;
+}
+function AssetFinancialMetrics(props: FinancialHeroProps) {
   const { asset, holdings, currency, rates, totals, errors, monthlyCash } =
     props;
   const money = (value: number | null) =>
