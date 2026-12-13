@@ -1,14 +1,14 @@
 import { parseNotification, type ParsedNotification } from "./auto-import";
 import { z } from "zod";
 
-import { importCategories } from "./import-categories";
+import { decisionCategories } from "./import-categories";
 
 export const importDecisionRequest = z.discriminatedUnion("decision", [
   z
     .object({
       event_id: z.uuid(),
       decision: z.literal("save"),
-      category: z.enum(importCategories),
+      category: z.enum(decisionCategories),
     })
     .strict(),
   z.object({ event_id: z.uuid(), decision: z.literal("skip") }).strict(),
@@ -52,7 +52,7 @@ export async function receiveDecisionRequest(
     request,
     (input) => importDecisionRequest.parse(input),
     receive,
-    "Send event_id and decision (save or skip). Saving also requires Food, Transportation or Entertainment as category.",
+    "Send event_id and decision (save or skip). Saving also requires an allowed expense or income category.",
   );
 }
 
@@ -107,7 +107,21 @@ async function receiveRequest<T>(
       );
     }
     const receipt = await receive(token, parsed);
-    return reply({ ok: true, ...receipt });
+    const pending =
+      receipt.status === "confirmation_required" ||
+      receipt.status === "income_confirmation_required" ||
+      receipt.status === "review";
+    const reviewUrl =
+      pending &&
+      typeof receipt.event_id === "string" &&
+      z.uuid().safeParse(receipt.event_id).success
+        ? new URL(`/#cash?review=${receipt.event_id}`, request.url).href
+        : undefined;
+    return reply({
+      ok: true,
+      ...receipt,
+      ...(reviewUrl ? { review_url: reviewUrl } : {}),
+    });
   } catch (error) {
     const code = (error as { code?: string }).code;
     const status =

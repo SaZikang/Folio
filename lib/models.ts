@@ -17,6 +17,7 @@ export type Recurring = {
   next_date: string;
 };
 export type Notification = {
+  dedupe?: string | null;
   id: string;
   title: string;
   body: string;

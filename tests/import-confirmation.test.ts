@@ -18,11 +18,12 @@ const rule = (
   category,
   created_at: "2026-12-10T00:00:00Z",
 });
-test("name-contains suggestions use only the three requested categories and prefer the most specific literal keyword", () => {
+test("name-contains suggestions use the four outgoing categories and prefer the most specific literal keyword", () => {
   assert.deepEqual(importCategories, [
     "Food",
     "Transportation",
     "Entertainment",
+    "Shopping",
   ]);
   const rules = [
     rule("7-Eleven", "Food"),
@@ -63,7 +64,7 @@ test("transfer merchant names can contain shop numbers without treating them as 
         title: "Transfer successful",
         text: `Transferred RM12.50 to ${recipient}`,
       }).disposition,
-      "review",
+      "save",
     );
   }
 });
@@ -112,7 +113,7 @@ test("Yes requires an explicit allowed category; No requires only the pending ev
   ]);
 });
 
-test("device decision requests cannot supply account, amount, owner, dates or categories outside the requested three", async () => {
+test("device decision requests cannot supply account, amount, owner, dates or categories outside the allowed categories", async () => {
   let calls = 0;
   const receive = async () => {
     calls++;
@@ -121,7 +122,6 @@ test("device decision requests cannot supply account, amount, owner, dates or ca
   for (const payload of [
     { event_id: eventId, decision: "save" },
     { event_id: eventId, decision: "save", category: "Petrol" },
-    { event_id: eventId, decision: "save", category: "Shopping" },
     { event_id: eventId, decision: "skip", category: "Food" },
     {
       event_id: eventId,

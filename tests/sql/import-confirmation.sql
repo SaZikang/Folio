@@ -15,7 +15,7 @@ begin
  insert into public.auto_import_rules(user_id,keyword,category) values(a,'Petronas','Transportation'),(a,'Grab','Transportation'),(a,'Grab Food','Food'),(a,'%','Entertainment');
  begin insert into public.auto_import_rules(user_id,keyword,category) values(a,'  7-ELEVEN  ','Food'); raise exception 'Duplicate keyword accepted'; exception when unique_violation then null; end;
  begin insert into public.auto_import_rules(user_id,keyword,category) values(a,E'\t','Food'); raise exception 'Empty keyword accepted'; exception when check_violation then null; end;
- begin insert into public.auto_import_rules(user_id,keyword,category) values(a,'Cinema','Shopping'); raise exception 'Fourth category accepted'; exception when check_violation then null; end;
+ begin insert into public.auto_import_rules(user_id,keyword,category) values(a,'Cinema','Petrol'); raise exception 'Unsupported category accepted'; exception when check_violation then null; end;
  p:=jsonb_build_object('source','tng','event_key',repeat('a',64),'notification_text','Transferred RM12.50 to 7-Eleven','received_at',now(),'occurred_on',(now() at time zone 'Asia/Kuala_Lumpur')::date,'amount',12.50,'currency','MYR','merchant','7-ELEVEN BANGSAR','kind','expense','category','Other','is_transfer',true,'disposition','save','reason','Fixture','dry_run',true);
  perform set_config('request.jwt.claim.sub','',true);
  perform set_config('request.jwt.claims','{"role":"anon"}',true);
@@ -24,7 +24,7 @@ begin
  r:=public.receive_auto_import(ca->>'token',p);
  if r->>'status'<>'dry_run' or r->>'requires_confirmation'<>'true' or r->>'would_save'<>'false' or r#>>'{preview,category}'<>'Food' then raise exception 'Dry-run confirmation/rule incorrect'; end if;
  first_receipt:=public.receive_auto_import(ca->>'token',p||'{"dry_run":false}');
- if first_receipt->>'status'<>'confirmation_required' or first_receipt->>'suggested_category'<>'Food' or jsonb_array_length(first_receipt->'categories')<>3 then raise exception 'Payment did not await explicit approval'; end if;
+ if first_receipt->>'status'<>'confirmation_required' or first_receipt->>'suggested_category'<>'Food' or jsonb_array_length(first_receipt->'categories')<>4 then raise exception 'Payment did not await explicit approval'; end if;
  r:=public.receive_auto_import(ca->>'token',p||'{"dry_run":false}');
  if r->>'event_id'<>first_receipt->>'event_id' or r->>'duplicate'<>'true' then raise exception 'Pending notification retry duplicated'; end if;
  begin perform public.decide_auto_import(ryta->>'token',(first_receipt->>'event_id')::uuid,'save','Food'); raise exception 'Wrong-source decision accepted'; exception when insufficient_privilege then null; end;
@@ -71,14 +71,14 @@ begin
  execute 'set local role anon';
  begin perform public.decide_auto_import(cb->>'token',(pending->>'event_id')::uuid,'save','Food'); raise exception 'Cross-owner device decision accepted'; exception when insufficient_privilege then null; end;
  r:=public.receive_auto_import(cb->>'token',p||'{"dry_run":true}');
- if r#>>'{preview,category}'<>'Entertainment' or r->>'would_save'<>'true' then raise exception 'Owner rule isolation or legacy automatic mode changed'; end if;
+ if r#>>'{preview,category}'<>'Entertainment' or r->>'requires_confirmation'<>'true' or r->>'would_save'<>'false' then raise exception 'Owner rule isolation or mandatory confirmation failed'; end if;
  perform set_config('request.jwt.claim.sub',a::text,true);
  perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
  execute 'set local role authenticated';
  if (select count(*) from public.entries)<>1 then raise exception 'No or pending payments changed Cash Flow'; end if;
  if (select category from public.entries limit 1)<>'Entertainment' then raise exception 'Explicit choice did not override default, or retry rewrote category'; end if;
  if (select category from public.auto_import_rules where id=rule_id)<>'Food' then raise exception 'Decision silently rewrote manual keyword rule'; end if;
- begin perform public.resolve_auto_import((pending->>'event_id')::uuid,'save','{"category":"Shopping"}'); raise exception 'App review accepted fourth category'; exception when invalid_parameter_value then null; end;
+ begin perform public.resolve_auto_import((pending->>'event_id')::uuid,'save','{"category":"Petrol"}'); raise exception 'App review accepted unsupported category'; exception when invalid_parameter_value then null; end;
  perform public.resolve_auto_import((pending->>'event_id')::uuid,'save','{"category":"Food"}');
  perform public.resolve_auto_import((pending->>'event_id')::uuid,'save','{"category":"Food"}');
  if (select count(*) from public.entries)<>2 then raise exception 'App fallback duplicated or missed payment'; end if;

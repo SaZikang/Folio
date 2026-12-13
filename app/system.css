@@ -72,7 +72,7 @@
   --warning-bg: #49402b;
 }
 body {
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   background: var(--bg-page);
   color: var(--text-primary);
@@ -120,7 +120,7 @@ body {
 }
 .folio-system .sidebar-label {
   margin: 44px 13px 14px;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .folio-system .sidebar nav {
   gap: 6px;
@@ -130,7 +130,7 @@ body {
   padding: 12px 16px;
   border-radius: var(--radius-pill);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 14px;
 }
 :root .folio-system .sidebar nav a.active {
   background: var(--pill-active-bg);
@@ -141,11 +141,11 @@ body {
   color: var(--text-primary);
 }
 .folio-system .sidebar-foot {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 .folio-system .sidebar-foot button {
-  font-size: 11px;
+  font-size: 12px;
 }
 .folio-system .sidebar-foot p {
   padding-left: 12px;
@@ -167,9 +167,9 @@ body {
 }
 .folio-system .topbar .icon,
 .folio-system .topbar .avatar {
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
@@ -1015,7 +1015,7 @@ body {
 }
 .folio-system .overview-wealth h2 {
   color: #e5f5eb;
-  font-size: 12px;
+  font-size: 14px;
 }
 .folio-system .overview-total {
   color: #fff;
@@ -1026,7 +1026,7 @@ body {
 }
 .folio-system .overview-weekly {
   color: #dcfce7 !important;
-  font-size: 10px;
+  font-size: 14px;
 }
 .folio-system .overview-weekly > span:last-child:not(:first-child),
 .folio-system .overview-wealth-note {
@@ -1039,7 +1039,7 @@ body {
   border-radius: var(--radius-pill);
 }
 .folio-system .overview-wealth-note {
-  font-size: 10px;
+  font-size: 14px;
   margin: 12px 0 16px;
 }
 .folio-system .embedded-forecast {
@@ -2398,4 +2398,84 @@ body {
   .category-filter-pills button {
     flex: 0 0 auto;
   }
+}
+
+/* Shared reading scale for every workspace route. */
+.folio-system .sidebar-foot button,
+.folio-system .workspace-breadcrumb,
+.folio-system .page-heading p,
+.folio-system .overview-heading p,
+.folio-system .context-pill,
+.folio-system .overview-currency,
+.folio-system .sidebar-label {
+  font-size: 13px;
+}
+.folio-system button:not(.icon):not(.mobile-nav > button),
+.folio-system .button {
+  font-size: 13px;
+  min-height: 44px;
+}
+.folio-system .page-heading p,
+.folio-system .overview-heading p,
+.folio-system .panel > p,
+.folio-system .panel > small,
+.folio-system .notification-pill > p,
+.folio-system .overview-activity-description small,
+.folio-system .overview-budget-note,
+.folio-system .overview-forecast-label,
+.folio-system .overview-forecast-empty p,
+.folio-system .activity,
+.folio-system .setting-row,
+.folio-system .report-line {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.folio-system label,
+.folio-system .section-heading small,
+.folio-system .section-heading > span,
+.folio-system .metric-caption,
+.folio-system .metric-card small,
+.folio-system .holding-name small,
+.folio-system .notification-copy small,
+.folio-system .notification-status,
+.folio-system .settings-categories > small,
+.folio-system .settings-categories button,
+.folio-system .settings-content h3,
+.folio-system .hero-eyebrow,
+.folio-system .hero-return,
+.folio-system .hero-chart-controls > span,
+.folio-system .hero-chart .recharts-legend-item-text,
+.folio-system .hero-chart .recharts-default-tooltip :is(p, li, span),
+.folio-system .glass-row small,
+.folio-system .hero-stack-empty,
+.folio-system .hero-footnote,
+.folio-system .overview-activity-description strong,
+.folio-system .overview-activity-amount,
+.folio-system .notification-copy strong,
+.folio-system .mobile-nav > a,
+.folio-system .mobile-nav > button {
+  font-size: 12px;
+}
+.folio-system table,
+.folio-system th,
+.folio-system td,
+.folio-system .holding-name strong,
+.folio-system .holdings-sort .select-trigger,
+.folio-system .filters .select-trigger,
+.folio-system .category-filter-pills button,
+.folio-system .glass-filter-pills button,
+.folio-system .range button,
+.folio-system .pill,
+.folio-system .gain-percent,
+.folio-system .hero-quick-actions button {
+  font-size: 12px;
+}
+.folio-system .hero-chart .recharts-cartesian-axis-tick text {
+  font-size: 11px;
+}
+.folio-system :is(.range button, .category-filter-pills button, .glass-filter-pills button) {
+  min-height: 36px;
+}
+.folio-system :is(input, textarea, .select-trigger, .combobox-trigger) {
+  font-size: 14px;
 }

@@ -128,11 +128,19 @@ export function parseNotification(
   )
     return ignore("Promotional notification ignored.");
   const incoming =
-    /refund|reversal|reversed|\bcredited\b|\breceived\b|\bsalary\b/i.test(text);
+    /refund|reversal|reversed|\bcredited\b|\breceived\b|\bsalary\b|\bincoming transfer\b|\bmoney in\b/i.test(
+      text,
+    );
   result.is_transfer = !incoming && /\btransfer(?:red)?\b|\bsent\b/i.test(text);
   const payment = text.match(
     new RegExp(
-      String.raw`(?:\bpaid|\bspent|\bpayment(?:\s+of)?|\bpurchase(?:\s+of)?|\bcharged|\bdeducted|\btransferred|\btransfer(?:\s+of)?|\bsent)\s*[:\-]?\s*${moneyPattern}`,
+      String.raw`(?:\bdebited|\breceived|\bcredited|\brefunded|\bpaid|\bspent|\bpayment(?:\s+of)?|\bpurchase(?:\s+of)?|\bcharged|\bdeducted|\btransferred|\btransfer(?:\s+of)?|\bsent)\s*[:\-]?\s*${moneyPattern}`,
+      "i",
+    ),
+  );
+  const amountBeforeAction = text.match(
+    new RegExp(
+      `${moneyPattern}\\s*(?:(?:has been|was|is)\\s+)?(?:received|credited|paid|transferred|sent|debited|deducted)\\b`,
       "i",
     ),
   );
@@ -146,9 +154,11 @@ export function parseNotification(
   ];
   const selected = payment
     ? money(payment)
-    : distinct.length === 1
-      ? distinct[0]
-      : null;
+    : amountBeforeAction
+      ? money(amountBeforeAction)
+      : distinct.length === 1
+        ? distinct[0]
+        : null;
   if (selected && selected.amount > 0 && selected.amount < 1e12)
     Object.assign(result, selected);
   const merchantMatch = result.is_transfer
@@ -178,7 +188,16 @@ export function parseNotification(
   result.category = category(result.merchant);
   if (incoming) {
     result.kind = "income";
-    result.reason = "Confirm whether this is income, a refund or a transfer.";
+    result.reason = "Confirm whether to record this received money as income.";
+    if (
+      result.amount !== null &&
+      /\breceived\b|\bcredited\b|\brefunded\b|\bcompleted\b|\bsuccessful(?:ly)?\b/i.test(
+        text,
+      )
+    ) {
+      result.merchant ||= "Incoming transfer";
+      result.disposition = "save";
+    }
   } else if (
     !result.is_transfer &&
     !/\bpaid\b|\bspent\b|payment|purchase|debited|deducted|charged/i.test(text)
@@ -193,8 +212,18 @@ export function parseNotification(
     result.reason = result.is_transfer
       ? "Transfer recipient could not be identified. Check whether this is your own account."
       : "Merchant could not be identified.";
+    if (
+      /\bpaid\b|\bspent\b|\bdebited\b|\bdeducted\b|\bcharged\b|\bsuccessful(?:ly)?\b|\bcompleted\b|\btransferred\b|\bsent\b/i.test(
+        text,
+      )
+    ) {
+      result.merchant = result.is_transfer
+        ? "Outgoing transfer"
+        : "Payment recipient";
+      result.disposition = "save";
+    }
   } else if (
-    /\bpaid\b|\bspent\b|successful|successfully|completed|\btransferred\b|\bsent\b/i.test(
+    /\bpaid\b|\bspent\b|\bdebited\b|\bdeducted\b|\bcharged\b|successful|successfully|completed|\btransferred\b|\bsent\b/i.test(
       text,
     )
   ) {

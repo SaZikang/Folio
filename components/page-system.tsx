@@ -19,6 +19,7 @@ import { expenseCategories, monthLabel, type CashMonth } from "@/lib/cash-flow";
 import { accountOverview, spendingForecast } from "@/lib/overview";
 import { DailyGain, History, Range, safeGain } from "./financial-widgets";
 import { Money, Empty } from "./primitives";
+import { importReviewPath } from "@/lib/import-categories";
 
 export function MetricCards({
   items,
@@ -549,6 +550,13 @@ export function NotificationCenter({
                 <ArrowUpRight size={16} />
               </summary>
               <p>{n.body}</p>
+              {importReviewPath(n.dedupe) && (
+                <p>
+                  <a className="button" href={importReviewPath(n.dedupe)!}>
+                    Choose Yes / No and category
+                  </a>
+                </p>
+              )}
             </details>
           ))
         ) : (

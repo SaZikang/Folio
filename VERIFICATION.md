@@ -295,3 +295,16 @@ The user clarified that only Spending forecast and its chart should lose their g
 The optimized production build and git diff --check pass. The deployment source comparison confirms only app/home.css differs from the chosen pre-correction snapshot. No layouts, financial logic, data, forms or preferences were changed, and no new tests were added for this isolated CSS correction.
 
 Deployment dpl_BzmgGzvtCnvNHX9iZ95UpsNkyjhY is READY on both existing production domains. Live review verified the original global light palette (#FAF8EF/#EEEFDF heroes and #627B55 chart accent), while the forecast alone uses rgb(252, 250, 246) and local #8C7B6B. Its empty-state screenshot was checked on the separate browser account; no populated live forecast was claimed. Browser warnings/errors were empty.
+
+
+## Transfer decisions, deferred income and actual monthly Gamble replacement — December 13, 2026 (MYT)
+
+Updated the parser, authenticated receive/decision RPCs, pending-only review UI, notification review links and category rules. All recognised payments now require approval regardless of legacy auto-save flags. Incoming receipts use a separate status and notification presentation for later phone setup. The user's existing local appearance/font changes were preserved; no new visual redesign was made for this task.
+
+All 100 Node tests, app TypeScript, Edge TypeScript and the production build pass. Three SQL integration suites run only against synthetic accounts inside rollback transactions. They verify owner/source isolation, rule matching, Shopping, incoming categories, Yes/No, deduplication, revoked keys/rate limits, pending notifications, and private helper permissions. The Gamble suite verifies positive, negative and zero nets, cross-month and cross-owner boundaries, lowercase categories, currency conversion, missing-FX rollback, editing, import-link preservation and retry safety. No fixture users remain.
+
+Historical consolidation reduced six actual Gamble ledger entries into two monthly entries: November +MYR444 and December +MYR30, preserving both net totals and the latest saved dates. Original snapshots are retained in a private RLS-protected audit table with no client grants. No non-Gamble ledger data was changed by that migration.
+
+Security advisors retain existing intentional key-authenticated SECURITY DEFINER RPC warnings and the prior leaked-password-protection warning. The new audit table's no-policy info is intentional deny-all client access; no public/client privileges were granted to it or the consolidation helper. iPhone Shortcuts and native Notification Centre behavior have not been changed or tested in this release.
+
+Production deployment dpl_Ei36woCUT1UB8aqa6ywJctB2YNcD completed successfully. Signed-in live verification on the separate browser account confirmed the pending-only Cash Flow empty state, mandatory decision explanation, four outgoing/four incoming category guidance and deferred-income setup instructions. No browser warnings/errors were captured. No credentials were generated and no actual import was saved during browser checks.

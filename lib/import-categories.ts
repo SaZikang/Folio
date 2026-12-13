@@ -2,6 +2,7 @@ export const importCategories = [
   "Food",
   "Transportation",
   "Entertainment",
+  "Shopping",
 ] as const;
 export type ImportCategory = (typeof importCategories)[number];
 export type ImportKeywordRule = {
@@ -33,4 +34,26 @@ export function matchImportRule(merchant: string, rules: ImportKeywordRule[]) {
           a.id.localeCompare(b.id),
       )[0] || null
   );
+}
+
+export const incomeImportCategories = [
+  "Allowance",
+  "Tuition",
+  "Trading",
+  "Gamble",
+] as const;
+export const decisionCategories = [
+  ...importCategories,
+  ...incomeImportCategories,
+] as const;
+export function categoriesForImport(kind: string): readonly string[] {
+  return kind === "income" ? incomeImportCategories : importCategories;
+}
+
+/** Only a pending decision's identifier becomes an in-app review link; never a device key. */
+export function importReviewPath(dedupe?: string | null): string | null {
+  const match = dedupe?.match(
+    /^auto-import-decision:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+  );
+  return match ? `#cash?review=${match[1]}` : null;
 }

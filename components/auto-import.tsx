@@ -11,7 +11,7 @@ import { db } from "@/lib/supabase";
 import { today } from "@/lib/finance";
 import { currencies } from "@/lib/config";
 import { SelectField, currencyChoices } from "./form-controls";
-import { importCategories } from "@/lib/import-categories";
+import { categoriesForImport, importCategories } from "@/lib/import-categories";
 import { AutoImportRules } from "./auto-import-rules";
 
 type Connection = {
@@ -59,19 +59,12 @@ function useImportData(uid: string) {
   const version = useRef(0);
   const load = useCallback(async () => {
     const request = ++version.current;
-    const [a, b, pending, preferences] = await Promise.all([
+    const [a, pending, preferences] = await Promise.all([
       db
         .from("auto_import_connections")
         .select(connectionColumns)
         .eq("user_id", uid)
         .order("created_at", { ascending: false }),
-      db
-        .from("auto_import_events")
-        .select(eventColumns)
-        .eq("user_id", uid)
-        .neq("status", "review")
-        .order("created_at", { ascending: false })
-        .limit(30),
       db
         .from("auto_import_events")
         .select(eventColumns)
@@ -86,11 +79,11 @@ function useImportData(uid: string) {
         .single(),
     ]);
     if (request !== version.current) return;
-    if (a.error || b.error || pending.error || preferences.error)
+    if (a.error || pending.error || preferences.error)
       setError("Automatic imports could not be loaded. Retry shortly.");
     else {
       setConnections(a.data as Connection[]);
-      setEvents([...pending.data, ...b.data] as ImportEvent[]);
+      setEvents(pending.data as ImportEvent[]);
       setOwnName(preferences.data.auto_import_own_name);
       setConfirmEach(preferences.data.auto_import_confirm_each);
       setError("");
@@ -147,7 +140,7 @@ export function AutoImportSettings({ uid }: { uid: string }) {
     load,
   } = useImportData(uid);
   const [source, setSource] = useState<"tng" | "ryt">("tng");
-  const [automatic, setAutomatic] = useState(true);
+  const automatic = true;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -210,31 +203,10 @@ export function AutoImportSettings({ uid }: { uid: string }) {
           text is processed; your Home Screen app does not read notifications
           itself.
         </p>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={confirmEach}
-            disabled={busy || loading}
-            onChange={(event) => {
-              const enabled = event.target.checked;
-              void run(async () => {
-                const { error } = await db
-                  .from("preferences")
-                  .update({ auto_import_confirm_each: enabled })
-                  .eq("user_id", uid)
-                  .select("user_id")
-                  .single();
-                if (error) throw error;
-              });
-            }}
-          />
-          Ask before each payment counts in Cash Flow
-        </label>
         <p className="muted">
-          When enabled, payments wait outside your totals until you choose Yes
-          and a category. No dismisses the payment. Use the Shortcut
-          confirmation steps below to show the prompt on your iPhone. Unanswered
-          payments stay in Cash Flow → Automatic imports.
+          Every recognized outgoing payment and incoming transfer waits for your
+          Yes/No decision. Nothing is automatically counted. Incoming requests
+          stay available in Notifications and the pending review inbox.
         </p>
         <form
           key={ownName}
@@ -318,20 +290,11 @@ export function AutoImportSettings({ uid }: { uid: string }) {
               disabled={busy}
             />
           </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={automatic}
-              onChange={(event) => setAutomatic(event.target.checked)}
-              disabled={busy}
-            />{" "}
-            {confirmEach
-              ? "Send clear payments for your confirmation"
-              : "Save clearly completed payments automatically"}
-          </label>
           <p className="muted">
-            Unclear payments and incoming money wait for review. Transfers to
-            your own name, other notifications and top-ups are ignored.
+            Outgoing payments offer Food, Transportation, Entertainment and
+            Shopping. Incoming money offers Allowance, Tuition, Trading and
+            Gamble. Transfers to your own name and unrelated notifications
+            remain ignored.
           </p>
           <button className="primary" disabled={busy}>
             {busy ? "Working…" : "Create import connection"}
@@ -452,7 +415,7 @@ export function AutoImportSettings({ uid }: { uid: string }) {
         </details>
         <details className="import-setup">
           <summary>
-            <strong>Yes/No pop-up setup in Shortcuts</strong>
+            <strong>Payment prompts and deferred income in Shortcuts</strong>
           </summary>
           <p>
             Keep your existing Notification trigger, receiving URL, headers and
@@ -496,6 +459,15 @@ export function AutoImportSettings({ uid }: { uid: string }) {
               skip (Text).
             </li>
             <li>
+              Outgoing choices are Food, Transportation, Entertainment and
+              Shopping. Income uses a separate income_confirmation_required
+              status so it can wait in Notification Centre instead of opening
+              the payment menu. Its choices are Allowance, Tuition, Trading and
+              Gamble. The response includes review_url to open the pending
+              decision in Folio. Device notification actions still need
+              configuring and testing in Shortcuts.
+            </li>
+            <li>
               For an end-to-end confirmation, the first request needs dry_run =
               false. With dry_run = true, no pending event is created and the If
               branch does not run. You can inspect a test response using Show
@@ -514,9 +486,9 @@ export function AutoImportSettings({ uid }: { uid: string }) {
             Use the same Authorization header in both decision requests.
             event_id and category must contain the selected variables, rather
             than their names typed as text. Choose Yes to count a payment, then
-            choose Food, Transportation or Entertainment. No creates no expense.
-            Cancelling or being unable to answer leaves the payment pending in
-            Folio.
+            choose Food, Transportation, Entertainment or Shopping. No creates
+            no expense. Cancelling or being unable to answer leaves the payment
+            pending in Folio.
           </p>
         </details>
         <h3>Your connections</h3>
@@ -555,29 +527,9 @@ export function AutoImportSettings({ uid }: { uid: string }) {
                 </p>
                 {active && (
                   <>
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        checked={connection.auto_save}
-                        disabled={busy}
-                        onChange={(event) => {
-                          const enabled = event.target.checked;
-                          void run(async () => {
-                            const { error } = await db.rpc(
-                              "configure_auto_import_connection",
-                              {
-                                connection_id: connection.id,
-                                automatic: enabled,
-                              },
-                            );
-                            if (error) throw error;
-                          });
-                        }}
-                      />{" "}
-                      {confirmEach
-                        ? "Receive clear payments for confirmation"
-                        : "Automatic saving for clear payments"}
-                    </label>
+                    <span className="pill">
+                      Yes / No required for payments and income
+                    </span>
                     <button
                       className="quiet"
                       disabled={busy}
@@ -638,10 +590,29 @@ export function AutoImportInbox({
   const [notice, setNotice] = useState("");
   const [visibleCount, setVisibleCount] = useState(20);
   const pending = events.filter((event) => event.status === "review");
-  const displayed = [
-    ...pending,
-    ...events.filter((event) => event.status !== "review"),
-  ].slice(0, visibleCount);
+  useEffect(() => {
+    function focusReview() {
+      const id = new URLSearchParams(location.hash.split("?")[1] || "").get(
+        "review",
+      );
+      const index = pending.findIndex((event) => event.id === id);
+      if (index < 0) return;
+      setVisibleCount((count) => Math.max(count, index + 1));
+      requestAnimationFrame(() => {
+        const row = document.getElementById(
+          `import-${id}`,
+        ) as HTMLDetailsElement | null;
+        if (row) {
+          row.open = true;
+          row.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      });
+    }
+    focusReview();
+    window.addEventListener("hashchange", focusReview);
+    return () => window.removeEventListener("hashchange", focusReview);
+  }, [events]);
+  const displayed = pending.slice(0, visibleCount);
   async function resolve(
     event: ImportEvent,
     decision: "save" | "reject",
@@ -693,9 +664,9 @@ export function AutoImportInbox({
         </span>
       </div>
       <p className="muted">
-        {confirmEach
-          ? "Payments wait outside your totals. Choose Yes and a category to count a payment, or No to dismiss it."
-          : "Clear completed payments appear in your transactions automatically. Review uncertain notifications here."}
+        Unanswered payments and incoming money stay outside your totals. Choose
+        Yes and a category to save, or No to dismiss. Completed decisions
+        disappear from this inbox.
       </p>
       {!connections.length && !loading && (
         <a href="#settings">Set up an iPhone import connection in Settings</a>
@@ -703,10 +674,16 @@ export function AutoImportInbox({
       {loading ? (
         <p className="muted">Loading imports…</p>
       ) : !displayed.length ? (
-        <p className="muted">No imported notifications yet.</p>
+        <p className="muted">
+          All caught up — no payments or income awaiting your decision.
+        </p>
       ) : (
         displayed.map((event) => (
-          <details className="import-event" key={event.id}>
+          <details
+            className="import-event"
+            id={`import-${event.id}`}
+            key={event.id}
+          >
             <summary>
               <span>
                 <strong>{event.merchant || sourceNames[event.source]}</strong>
@@ -777,7 +754,7 @@ export function AutoImportInbox({
                     />
                   </label>
                   {event.requires_confirmation ? (
-                    <input type="hidden" name="kind" value="expense" />
+                    <input type="hidden" name="kind" value={event.kind} />
                   ) : (
                     <label>
                       Type
@@ -799,14 +776,14 @@ export function AutoImportInbox({
                       label="Import category"
                       defaultValue={
                         event.requires_confirmation &&
-                        !importCategories.includes(
-                          event.category as (typeof importCategories)[number],
+                        !categoriesForImport(event.kind).includes(
+                          event.category,
                         )
                           ? ""
                           : event.category
                       }
                       options={(event.requires_confirmation
-                        ? ["", ...importCategories]
+                        ? ["", ...categoriesForImport(event.kind)]
                         : [...new Set([...categories, event.category])]
                       ).map((category) => ({
                         value: category,
@@ -830,7 +807,9 @@ export function AutoImportInbox({
                     {busy === event.id
                       ? "Working…"
                       : event.requires_confirmation
-                        ? "Yes — count payment"
+                        ? event.kind === "income"
+                          ? "Yes — save income"
+                          : "Yes — count payment"
                         : "Save transaction"}
                   </button>
                   <button
@@ -848,7 +827,7 @@ export function AutoImportInbox({
           </details>
         ))
       )}
-      {events.length > visibleCount && (
+      {pending.length > visibleCount && (
         <button onClick={() => setVisibleCount((count) => count + 20)}>
           Show 20 more imports
         </button>

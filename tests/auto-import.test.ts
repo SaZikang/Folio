@@ -133,7 +133,7 @@ test("completed outgoing transfers extract the recipient separately from sender 
   );
 });
 
-test("missing or masked transfer recipients and unconfirmed transfers wait for review", () => {
+test("completed transfers prompt even without a visible recipient; unconfirmed transfers need review", () => {
   for (const text of [
     "Transfer successful RM12.50",
     "Transferred RM12.50 to S* Z*KANG",
@@ -143,7 +143,11 @@ test("missing or masked transfer recipients and unconfirmed transfers wait for r
   ]) {
     const result = parseNotification(message({ title: "", text }), now);
     assert.equal(result.is_transfer, true, text);
-    assert.equal(result.disposition, "review", text);
+    assert.equal(
+      result.disposition,
+      text.startsWith("Transfer of") ? "review" : "save",
+      text,
+    );
   }
 });
 
@@ -157,16 +161,14 @@ test("incoming transfers from the owner's name remain income for review, not out
   );
   assert.equal(result.is_transfer, false);
   assert.equal(result.kind, "income");
-  assert.equal(result.disposition, "review");
+  assert.equal(result.disposition, "save");
   assert.equal(result.merchant, "SA ZIKANG");
 });
 
 test("uncertain amounts, missing merchants and unconfirmed payments wait for review; credits aren't auto-income", () => {
   for (const text of [
     "Payment successful. RM12.50 RM20.00",
-    "You have paid RM12.50",
     "Payment of RM12.50 to ABC Cafe",
-    "You have received RM50 from Ali",
     "Refund RM12.50 from ABC Cafe",
   ]) {
     assert.equal(

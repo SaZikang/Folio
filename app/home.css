@@ -51,10 +51,12 @@
 }
 .folio-system.page-dashboard .overview-heading p {
   color: var(--home-muted);
+  font-size: 16px;
 }
 .folio-system.page-dashboard .overview-currency {
   background: transparent;
   color: var(--home-muted);
+  font-size: 14px;
 }
 .folio-system.page-dashboard :is(.overview-top-row, .overview-bottom-row) {
   display: grid;
@@ -68,10 +70,98 @@
   margin: 0 0 26px;
 }
 .folio-system.page-dashboard .overview-wealth {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   padding: 14px 2px 4px;
   min-width: 0;
+  container-type: inline-size;
+}
+.folio-system.page-dashboard .overview-market-art {
+  position: absolute;
+  z-index: 0;
+  top: 54px;
+  right: 0;
+  width: 165px;
+  max-width: 40%;
+  height: auto;
+  overflow: visible;
+  opacity: 0.44;
+  pointer-events: none;
+}
+.folio-system.page-dashboard .overview-wealth-main {
+  position: relative;
+  z-index: 1;
+}
+.folio-system.page-dashboard .overview-market-art .art-grid {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+.folio-system.page-dashboard .overview-market-art .art-area {
+  fill: var(--chart-primary);
+  fill-opacity: 0.08;
+}
+.folio-system.page-dashboard .overview-market-art .art-line {
+  stroke: var(--chart-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.folio-system.page-dashboard .overview-market-art .art-point {
+  fill: var(--chart-primary);
+}
+.folio-system.page-dashboard .overview-market-art .art-bar {
+  opacity: 0.78;
+}
+.folio-system.page-dashboard .overview-market-art .art-cash {
+  fill: var(--positive-text);
+}
+.folio-system.page-dashboard .overview-market-art .art-stock {
+  fill: #4f78b8;
+}
+.folio-system.page-dashboard .overview-market-art .art-pokemon {
+  fill: #8754be;
+}
+.folio-system.page-dashboard .overview-market-art .art-gold {
+  fill: var(--warning-text);
+}
+.folio-system.page-dashboard .overview-market-art .art-card {
+  fill: var(--bg-surface);
+  fill-opacity: 0.76;
+  stroke: #8754be;
+  stroke-opacity: 0.7;
+  stroke-width: 1.5;
+}
+.folio-system.page-dashboard .overview-market-art .art-card-line {
+  stroke: #8754be;
+  stroke-opacity: 0.58;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.folio-system.page-dashboard .overview-market-art .art-card-mark {
+  fill: #8754be;
+  fill-opacity: 0.2;
+  stroke: #8754be;
+  stroke-opacity: 0.7;
+  stroke-width: 1.5;
+}
+.folio-system.page-dashboard .overview-market-art .art-coin {
+  fill: var(--warning-bg);
+  stroke: var(--warning-text);
+  stroke-opacity: 0.58;
+  stroke-width: 1.5;
+}
+.folio-system.page-dashboard .overview-market-art .art-coin-inner {
+  stroke: var(--warning-text);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}
+.folio-system.page-dashboard .overview-market-art .art-coin-mark {
+  stroke: var(--warning-text);
+  stroke-opacity: 0.72;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 .folio-system.page-dashboard .overview-wealth-main {
   flex: 1;
@@ -84,15 +174,16 @@
 }
 .folio-system.page-dashboard .overview-total {
   color: var(--home-ink);
-  font-size: clamp(36px, 4.3vw, 68px);
-  font-weight: 650;
+  font-size: clamp(30px, 12cqi, 60px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
   line-height: 1.16;
   margin: 12px 0;
 }
 .folio-system.page-dashboard .overview-weekly {
   color: var(--home-muted) !important;
   justify-content: flex-start;
-  font-size: 11px;
+  font-size: 14px;
 }
 .folio-system.page-dashboard
   .overview-weekly
@@ -102,7 +193,7 @@
 }
 .folio-system.page-dashboard .overview-change-badge {
   color: var(--positive-text);
-  background: var(--home-selected);
+  background: var(--positive-bg);
   border: 0;
 }
 .folio-system.page-dashboard .overview-weekly.loss .overview-change-badge {
@@ -110,7 +201,8 @@
   background: var(--negative-bg);
 }
 .folio-system.page-dashboard .overview-wealth-note {
-  font-size: 11px;
+  font-size: 16px;
+  line-height: 1.6;
   margin: 12px 0 24px;
 }
 .folio-system.page-dashboard .overview-cash-metrics {
@@ -125,7 +217,7 @@
 }
 .folio-system.page-dashboard .overview-cash-metrics > div > span {
   color: var(--home-muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 .folio-system.page-dashboard .overview-cash-metrics strong {
   color: var(--home-ink);
@@ -134,7 +226,7 @@
 }
 .folio-system.page-dashboard .overview-period {
   color: var(--home-muted);
-  font-size: 10px;
+  font-size: 14px;
   text-align: left;
   margin-top: 18px;
 }
@@ -162,11 +254,11 @@
 }
 .folio-system.page-dashboard .overview-accounts .overview-panel-heading h2 {
   color: var(--home-ink);
-  font-size: 14px;
+  font-size: 16px;
 }
 .folio-system.page-dashboard .overview-accounts .overview-panel-heading > span {
   color: var(--home-muted);
-  font-size: 10px;
+  font-size: 14px;
 }
 .folio-system.page-dashboard .overview-accounts .overview-account-list {
   display: block;
@@ -202,7 +294,7 @@
 }
 .folio-system.page-dashboard
   :is(.overview-account-name, .overview-account-value strong) {
-  font-size: 12px;
+  font-size: 14px;
 }
 .folio-system.page-dashboard
   :is(
@@ -211,7 +303,8 @@
     .overview-account-footnote
   ) {
   color: var(--home-muted);
-  font-size: 10px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 .folio-system.page-dashboard .overview-account-footnote {
   margin: 18px 0 0;
@@ -230,11 +323,45 @@
   border-bottom: 0;
 }
 .folio-system.page-dashboard .overview-activity-description strong {
-  font-size: 12px;
+  font-size: 14px;
 }
 .folio-system.page-dashboard .overview-activity-description small {
   color: var(--home-muted);
-  font-size: 10px;
+  font-size: 14px;
+}
+.folio-system.page-dashboard .overview-panel-heading p,
+.folio-system.page-dashboard .overview-panel-heading > span,
+.folio-system.page-dashboard .overview-forecast-label,
+.folio-system.page-dashboard .overview-forecast-explanation,
+.folio-system.page-dashboard .overview-forecast-stats span,
+.folio-system.page-dashboard .overview-forecast-footnote,
+.folio-system.page-dashboard .overview-forecast-axis,
+.folio-system.page-dashboard .overview-forecast-tooltip,
+.folio-system.page-dashboard .overview-budget-note,
+.folio-system.page-dashboard .overview-activity-footer,
+.folio-system.page-dashboard .overview-more > summary > span {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.folio-system.page-dashboard .overview-activity-empty p,
+.folio-system.page-dashboard .overview-forecast-empty p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.folio-system.page-dashboard .overview-board :is(button, .button),
+.folio-system.page-dashboard .overview-forecast-empty a,
+.folio-system.page-dashboard .overview-panel-heading > a {
+  min-height: 44px;
+  font-size: 14px;
+}
+.folio-system.page-dashboard .overview-panel-heading > a {
+  min-width: 44px;
+}
+.folio-system.page-dashboard .overview-account:focus-visible,
+.folio-system.page-dashboard .overview-more > summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
 }
 :root .folio-system.page-dashboard .overview-board .overview-forecast {
   --home-forecast: #fcfaf6;
@@ -338,13 +465,20 @@
     gap: 20px;
   }
   .folio-system.page-dashboard .overview-cash-metrics {
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .folio-system.page-dashboard .overview-cash-metrics > div:last-child {
+    grid-column: 1 / -1;
   }
   .folio-system.page-dashboard .overview-cash-metrics strong {
-    font-size: 17px;
+    font-size: 22px;
   }
 }
 @media (max-width: 767px) {
+  .folio-system.page-dashboard .overview-market-art {
+    display: none;
+  }
   .folio-system.page-dashboard .workspace-main {
     padding: 8px 12px 110px;
   }
@@ -367,20 +501,24 @@
     min-height: 0;
   }
   .folio-system.page-dashboard .overview-total {
-    font-size: clamp(30px, 9vw, 46px);
-    letter-spacing: -1.6px;
+    font-size: clamp(28px, 11cqi, 46px);
+    letter-spacing: -0.035em;
   }
   .folio-system.page-dashboard .overview-cash-metrics {
     padding-top: 20px;
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .folio-system.page-dashboard .overview-cash-metrics > div:last-child {
+    grid-column: 1 / -1;
   }
   .folio-system.page-dashboard .overview-cash-metrics strong {
-    font-size: clamp(14px, 3.8vw, 22px);
-    letter-spacing: -0.5px;
+    font-size: 22px;
+    letter-spacing: -0.02em;
   }
   .folio-system.page-dashboard .overview-cash-metrics > div > span {
-    font-size: 9px;
-    gap: 3px;
+    font-size: 14px;
+    gap: 5px;
   }
   .folio-system.page-dashboard .overview-cash-metrics svg {
     width: 12px;
@@ -398,7 +536,7 @@
     font-size: 32px;
   }
   .folio-system.page-dashboard .overview-activity-description small {
-    font-size: 9px;
+    font-size: 14px;
   }
   .folio-system.page-dashboard .overview-activity-icon {
     width: 31px;

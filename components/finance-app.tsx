@@ -330,7 +330,7 @@ function FinanceWorkspace() {
       }
     });
     const route = () => {
-      const value = location.hash.slice(1);
+      const value = location.hash.slice(1).split("?")[0];
       if (pages.some((p) => p[0] === value)) setPage(value);
     };
     route();
@@ -913,15 +913,12 @@ function FinanceWorkspace() {
                   <button
                     className="primary"
                     onClick={() =>
-                      document
-                        .getElementById("report-export")
-                        ?.scrollIntoView({
-                          behavior: matchMedia(
-                            "(prefers-reduced-motion: reduce)",
-                          ).matches
-                            ? "auto"
-                            : "smooth",
-                        })
+                      document.getElementById("report-export")?.scrollIntoView({
+                        behavior: matchMedia("(prefers-reduced-motion: reduce)")
+                          .matches
+                          ? "auto"
+                          : "smooth",
+                      })
                     }
                   >
                     Export options <ArrowUpRight size={15} />
