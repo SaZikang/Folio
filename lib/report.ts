@@ -10,6 +10,7 @@ import {
   dateKey,
 } from "./finance";
 import { Budget, Snapshot } from "./models";
+import { MONTHLY_BUDGET } from "./cash-flow";
 export type ReportPeriod = "Daily" | "Weekly" | "Monthly" | "Yearly";
 export type ReportData = {
   period: ReportPeriod;
@@ -143,7 +144,7 @@ export function buildReport({
         .filter(
           (e) =>
             e.kind === "expense" &&
-            e.category === b.category &&
+            (b.category === MONTHLY_BUDGET || e.category === b.category) &&
             e.date.startsWith(month),
         )
         .reduce(

@@ -279,6 +279,8 @@ export type Database = {
       }
       preferences: {
         Row: {
+          auto_import_confirm_each: boolean
+          auto_import_own_name: string
           avatar: string
           base_currency: string
           graph_range: string
@@ -291,6 +293,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          auto_import_confirm_each?: boolean
+          auto_import_own_name?: string
           avatar?: string
           base_currency?: string
           graph_range?: string
@@ -303,6 +307,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          auto_import_confirm_each?: boolean
+          auto_import_own_name?: string
           avatar?: string
           base_currency?: string
           graph_range?: string

@@ -1,7 +1,9 @@
 "use client";
 import type { DailyClose, HistoryPoint } from "@/lib/history";
 import { ledgerHistory } from "@/lib/history";
-import { useState } from "react";
+import { monthLabel, type CashMonth } from "@/lib/cash-flow";
+import { useState, type ComponentProps } from "react";
+import { OverviewBoard } from "./overview-board";
 import {
   ArrowUpRight,
   Wallet,
@@ -12,7 +14,7 @@ import {
   EyeOff,
   ArrowLeftRight,
 } from "lucide-react";
-import { Entry, Holding, Quote, convert, today } from "@/lib/finance";
+import { Entry, Holding, Quote, convert } from "@/lib/finance";
 import { Budget, Preferences, Snapshot } from "@/lib/models";
 import { Allocation, Empty, Money, colors, BaseAmount } from "./primitives";
 import { History, Range, BudgetList, safeGain } from "./financial-widgets";
@@ -30,6 +32,8 @@ export function MiniHistory({
   asset,
   currency,
   rates,
+  start,
+  end,
 }: {
   dailyCloses?: DailyClose[];
   entries: Entry[];
@@ -37,6 +41,8 @@ export function MiniHistory({
   asset: string;
   currency: string;
   rates: Record<string, number>;
+  start?: string;
+  end?: string;
 }) {
   let data: HistoryPoint[] = [];
   if (!entries.some((entry) => entry.asset === asset))
@@ -54,6 +60,8 @@ export function MiniHistory({
       currency,
       asset,
       range: "1M",
+      start,
+      end,
     });
   } catch {
     return null;
@@ -90,7 +98,36 @@ export function MiniHistory({
     </svg>
   );
 }
-export default function Dashboard({
+export default function Dashboard(
+  props: ComponentProps<typeof DashboardWidgets>,
+) {
+  return (
+    <div className="overview">
+      <OverviewBoard
+        entries={props.entries}
+        quotes={props.quotes}
+        totals={props.totals}
+        valuationErrors={props.valuationErrors}
+        dailyCloses={props.dailyCloses || []}
+        currency={props.prefs.base_currency}
+        rates={props.rates}
+        monthlyCash={props.monthlyCash}
+        asOf={props.asOf}
+        budgets={props.budgets}
+        nav={props.nav}
+        addIncome={props.addIncome}
+      />
+      <details className="overview-more">
+        <summary>
+          More portfolio details <span>History, cash flow and performance</span>
+        </summary>
+        <DashboardWidgets {...props} />
+      </details>
+    </div>
+  );
+}
+
+function DashboardWidgets({
   entries,
   quotes,
   holdings,
@@ -100,8 +137,8 @@ export default function Dashboard({
   prefs,
   budgets,
   rates,
-  income,
-  expense,
+  monthlyCash,
+  asOf,
   valuationError,
   valuationErrors,
   graphRange,
@@ -119,8 +156,8 @@ export default function Dashboard({
   prefs: Preferences;
   budgets: Budget[];
   rates: Record<string, number>;
-  income: number;
-  expense: number;
+  monthlyCash: CashMonth;
+  asOf: string;
   valuationError: string;
   valuationErrors: Record<string, string>;
   graphRange: string;
@@ -131,7 +168,10 @@ export default function Dashboard({
 }) {
   const [drag, setDrag] = useState("");
   const currency = prefs.base_currency;
-  const month = entries.filter((e) => e.date.startsWith(today().slice(0, 7)));
+  const { income, expenses: expense, net } = monthlyCash;
+  const month = entries.filter(
+    (e) => e.date.startsWith(monthlyCash.month) && e.date <= asOf,
+  );
   const money = (v: number) =>
     new Intl.NumberFormat(undefined, { style: "currency", currency }).format(v);
   const destination = (id: string) =>
@@ -244,13 +284,32 @@ export default function Dashboard({
                   href={`#${dest}`}
                   onClick={() => nav(dest)}
                 >
-                  <div className="summary-value">
-                    {valuationErrors[id] ? (
+                  <div
+                    className="summary-value"
+                    aria-label={
+                      id === "cash"
+                        ? `Monthly net cash: ${Number.isFinite(net) ? money(net) : "Unavailable"}`
+                        : undefined
+                    }
+                  >
+                    {(
+                      id === "cash"
+                        ? !Number.isFinite(net)
+                        : valuationErrors[id]
+                    ) ? (
                       "—"
                     ) : (
-                      <Money value={totals[id]} currency={currency} />
+                      <Money
+                        value={id === "cash" ? net : totals[id]}
+                        currency={currency}
+                      />
                     )}
                   </div>
+                  {id === "cash" && (
+                    <small className="muted">
+                      Monthly net cash · {monthLabel(monthlyCash.month)}
+                    </small>
+                  )}
                   {id === "cash" ? (
                     <div className="cash-summary">
                       <span>
@@ -263,11 +322,7 @@ export default function Dashboard({
                       </span>
                       <span>
                         Net cash flow{" "}
-                        <b>
-                          {Number.isFinite(income - expense)
-                            ? money(income - expense)
-                            : "—"}
-                        </b>
+                        <b>{Number.isFinite(net) ? money(net) : "—"}</b>
                       </span>
                     </div>
                   ) : (
@@ -316,8 +371,12 @@ export default function Dashboard({
                   )}
                   <MiniHistory
                     dailyCloses={dailyCloses}
-                    entries={entries}
+                    entries={id === "cash" ? monthlyCash.entries : entries}
                     quotes={quotes}
+                    start={
+                      id === "cash" ? `${monthlyCash.month}-01` : undefined
+                    }
+                    end={id === "cash" ? asOf : undefined}
                     asset={id}
                     currency={currency}
                     rates={rates}

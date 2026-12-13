@@ -18,10 +18,10 @@ import {
   Cell,
 } from "recharts";
 export const colors = {
-  cash: "#167d57",
-  stocks: "#356ae6",
-  gold: "#a46b0a",
-  pokemon: "#8754be",
+  cash: "#1D7048",
+  stocks: "#4AAF77",
+  gold: "#A9C66C",
+  pokemon: "#8CCFB0",
 };
 export function Money({
   value,
@@ -54,13 +54,40 @@ export function Money({
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [value, entered]);
+  return <CurrencyDigits value={shown} currency={currency} />;
+}
+
+/** Locale-aware currency with subdued fractional digits, without splitting on a
+ * literal dot (which is a thousands separator in some locales). */
+export function CurrencyDigits({
+  value,
+  currency,
+}: {
+  value: number;
+  currency: string;
+}) {
+  const parts = new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).formatToParts(value);
   return (
-    <span>
-      {new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency,
-        maximumFractionDigits: 2,
-      }).format(shown)}
+    <span className="currency-digits">
+      {parts.map((part, index) => (
+        <span
+          key={index}
+          className={
+            part.type === "decimal" || part.type === "fraction"
+              ? "money-decimal"
+              : part.type === "currency"
+                ? "money-currency"
+                : undefined
+          }
+        >
+          {part.value}
+        </span>
+      ))}
     </span>
   );
 }
@@ -334,7 +361,7 @@ export function BaseAmount({
       );
     return (
       <span className="base-amount">
-        {format(converted, base)}
+        <CurrencyDigits value={converted} currency={base} />
         {from !== base && <small>{format(value, from)}</small>}
       </span>
     );

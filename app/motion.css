@@ -1,79 +1,9 @@
-/* A cool canvas and white surfaces, with the reference's restrained lavender. */
-:root:not([data-theme="dark"]) {
-  --bg: #f0f2f6;
-  --surface: #ffffff;
-  --text: #191926;
-  --muted: #656578;
-  --line: #e4e6ee;
-  --soft: #f5f5fa;
-  --accent: #5544d9;
-}
 :root {
   --arrival: cubic-bezier(0.16, 1, 0.3, 1);
-  --success-soft: #eaf8f0;
+  --success-soft: #dcfce7;
 }
 :root[data-theme="dark"] {
-  --success-soft: #17352b;
-}
-.startup-content {
-  display: contents;
-}
-:root:not([data-theme="dark"]) :is(.panel, .metrics, .onboarding) {
-  border-color: transparent;
-  border-radius: 16px;
-}
-:root:not([data-theme="dark"]) .sidebar {
-  inset: 16px auto 16px 10px;
-  width: calc(var(--rail) - 20px);
-  padding: 24px 12px 18px;
-  border: 0;
-  border-radius: 20px;
-}
-:root:not([data-theme="dark"]) .sidebar nav a {
-  border-radius: 12px;
-}
-:root:not([data-theme="dark"])
-  :is(.sidebar nav a.active, .mobile-nav a.active) {
-  color: #5040ca;
-  background: #eeebff;
-}
-:root:not([data-theme="dark"]) :is(.sidebar nav a:hover, .mobile-nav a:hover) {
-  background: #f4f2ff;
-}
-:root:not([data-theme="dark"]) .collapsed .sidebar {
-  padding-inline: 6px;
-}
-:root:not([data-theme="dark"]) .collapsed .sidebar nav a {
-  padding-inline: 12px;
-}
-:root:not([data-theme="dark"]) .topbar {
-  height: 66px;
-  margin: 16px 24px 0;
-  padding-inline: 22px;
-  border: 0;
-  border-radius: 24px;
-}
-:root:not([data-theme="dark"]) .brand-dot {
-  color: var(--accent);
-}
-:root:not([data-theme="dark"]) .range {
-  background: #f3f2fa;
-  border-radius: 10px;
-}
-:root:not([data-theme="dark"]) .range button.selected {
-  color: #5040ca;
-  border-radius: 8px;
-}
-:root:not([data-theme="dark"]) dialog {
-  border-color: transparent;
-}
-:root:not([data-theme="dark"]) .primary {
-  background: #20202e;
-  border-color: #20202e;
-  color: white;
-}
-:root:not([data-theme="dark"]) .primary:hover {
-  background: #343347;
+  --success-soft: #173d28;
 }
 
 /* A single spatial sequence: logo -> navigation -> balances -> cards. */
@@ -570,6 +500,39 @@
 }
 .task-feedback[data-paused="true"] * {
   animation-play-state: paused;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dimensional-pie[data-motion="true"] .cash-ring-draw {
+    animation: cash-ring-draw 1100ms cubic-bezier(0.22, 0.7, 0.28, 1) both;
+  }
+  :is([data-card-reveal="visible"], [data-card-reveal="settled"])
+    .cash-transactions
+    tbody
+    tr {
+    animation: cash-transaction-arrive 420ms var(--transaction-delay, 0ms)
+      ease-out backwards;
+  }
+  .cash-month-details {
+    animation: cash-transaction-arrive 300ms ease-out backwards;
+  }
+}
+@keyframes cash-ring-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes cash-transaction-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .submission-stage > .task-feedback {
   position: sticky;

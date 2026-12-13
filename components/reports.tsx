@@ -5,9 +5,11 @@ import { goldGrams, goldPricePerGram } from "@/lib/gold";
 import { Download, FileCheck } from "lucide-react";
 import { Entry, Quote, today } from "@/lib/finance";
 import { Budget, Snapshot } from "@/lib/models";
-import { buildReport, ReportPeriod } from "@/lib/report";
-import { Allocation, Chart, Empty } from "./primitives";
+import { buildReport, ReportPeriod, type ReportData } from "@/lib/report";
+import { Allocation, Chart, Empty, Money } from "./primitives";
 import { SelectField } from "./form-controls";
+import { MetricCards } from "./page-system";
+import { createReportCsv } from "@/lib/report-csv";
 export default function Reports({
   entries,
   quotes,
@@ -29,7 +31,10 @@ export default function Reports({
     [date, setDate] = useState(today()),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [generated, setGenerated] = useState(false);
+    [generated, setGenerated] = useState(false),
+    [downloads, setDownloads] = useState<
+      { report: ReportData; format: "PDF" | "CSV"; createdAt: string }[]
+    >([]);
   let report;
   try {
     report = buildReport({
@@ -61,13 +66,48 @@ export default function Reports({
     gold: "Gold",
     pokemon: "Pokémon",
   };
-  async function download() {
+  function remember(target: ReportData, format: "PDF" | "CSV") {
+    setDownloads((current) =>
+      [
+        { report: target, format, createdAt: new Date().toISOString() },
+        ...current.filter(
+          (item) =>
+            !(
+              item.format === format &&
+              item.report.period === target.period &&
+              item.report.start === target.start &&
+              item.report.end === target.end
+            ),
+        ),
+      ].slice(0, 10),
+    );
+  }
+  function downloadCsv(target = report!) {
+    try {
+      const blob = new Blob([createReportCsv(target)], {
+        type: "text/csv;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob),
+        link = document.createElement("a");
+      link.href = url;
+      link.download = `folio-${target.period.toLowerCase()}-${target.end}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      remember(target, "CSV");
+    } catch (error) {
+      setError((error as Error).message);
+    }
+  }
+  async function download(target = report!) {
     setBusy(true);
     setError("");
     try {
       const { createReportPdf } = await import("@/lib/pdf-report");
-      const pdf = await createReportPdf(report!);
-      pdf.save(`folio-${period.toLowerCase()}-${date}.pdf`);
+      const pdf = await createReportPdf(target);
+      pdf.save(`folio-${target.period.toLowerCase()}-${target.end}.pdf`);
+      remember(target, "PDF");
       setGenerated(true);
     } catch (e) {
       setError((e as Error).message);
@@ -77,47 +117,250 @@ export default function Reports({
   }
   return (
     <>
-      <div className="filters report-controls">
-        <label>
-          Report period
-          <SelectField
-            label="Report period"
-            value={period}
-            onValueChange={(value) => {
-              setPeriod(value as ReportPeriod);
-              setGenerated(false);
-            }}
-            options={["Daily", "Weekly", "Monthly", "Yearly"].map((p) => ({
-              value: p,
-              label: p,
-            }))}
-          />
-        </label>
-        <label>
-          Through date
-          <input
-            type="date"
-            max={today()}
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
-              setGenerated(false);
-            }}
-          />
-        </label>
-        <button
-          className="primary"
-          disabled={busy || !!report.issue || !date}
-          onClick={download}
-        >
-          {generated ? <FileCheck size={17} /> : <Download size={17} />}{" "}
-          {busy
-            ? "Preparing PDF…"
-            : generated
-              ? "Download PDF again"
-              : "Generate & download PDF"}
-        </button>
+      <div className="hero-bento report-hero">
+        <section className="hero-card panel hero-chart-card">
+          <span className="hero-eyebrow">
+            {period} snapshot · {report.start} to {report.end}
+          </span>
+          <h2>Total net assets</h2>
+          <div className="hero-figure">
+            {report.issue ? (
+              "—"
+            ) : (
+              <Money value={report.total} currency={currency} />
+            )}
+          </div>
+          <div className="glass-filter-pills">
+            {(
+              [
+                ["Daily", "1D"],
+                ["Weekly", "1W"],
+                ["Monthly", "1M"],
+                ["Yearly", "1Y"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                aria-pressed={period === value}
+                className={period === value ? "selected" : ""}
+                onClick={() => {
+                  setPeriod(value);
+                  setGenerated(false);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="hero-chart">
+            {report.history.length ? (
+              <Chart data={report.history} currency={currency} />
+            ) : (
+              <Empty
+                title="Your snapshot starts here"
+                body="Add your first entry to see your financial history."
+              />
+            )}
+          </div>
+        </section>
+        <section className="hero-card panel hero-side-card" id="report-export">
+          <span className="hero-eyebrow">
+            Your finances, ready to take with you
+          </span>
+          <h2>Generate report</h2>
+          <div className="filters report-controls">
+            <label>
+              Report period
+              <SelectField
+                label="Report period"
+                value={period}
+                onValueChange={(value) => {
+                  setPeriod(value as ReportPeriod);
+                  setGenerated(false);
+                }}
+                options={["Daily", "Weekly", "Monthly", "Yearly"].map((p) => ({
+                  value: p,
+                  label: p,
+                }))}
+              />
+            </label>
+            <label>
+              Through date
+              <input
+                type="date"
+                max={today()}
+                value={date}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  setGenerated(false);
+                }}
+              />
+            </label>
+            <button
+              className="primary"
+              disabled={busy || !!report.issue || !date}
+              onClick={() => void download()}
+            >
+              {generated ? <FileCheck size={17} /> : <Download size={17} />}{" "}
+              {busy
+                ? "Preparing PDF…"
+                : generated
+                  ? "Download PDF again"
+                  : "Generate & download PDF"}
+            </button>
+          </div>
+
+          <div className="report-export-buttons">
+            <button
+              disabled={busy || !!report.issue || !date}
+              onClick={() => void download()}
+            >
+              <Download size={16} />
+              {busy ? "Preparing…" : "Export PDF"}
+            </button>
+            <button
+              disabled={busy || !!report.issue || !date}
+              onClick={() => downloadCsv()}
+            >
+              <Download size={16} />
+              Export CSV
+            </button>
+          </div>
+          <div className="report-summary-stack">
+            <div className="glass-row">
+              <span>Money in</span>
+              <strong>
+                {report.issue ? (
+                  "—"
+                ) : (
+                  <Money value={report.income} currency={currency} />
+                )}
+              </strong>
+            </div>
+            <div className="glass-row">
+              <span>Money out</span>
+              <strong>
+                {report.issue ? (
+                  "—"
+                ) : (
+                  <Money value={report.expenses} currency={currency} />
+                )}
+              </strong>
+            </div>
+            <div className="glass-row">
+              <span>Net cash flow</span>
+              <strong>
+                {report.issue ? (
+                  "—"
+                ) : (
+                  <Money
+                    value={report.income - report.expenses}
+                    currency={currency}
+                  />
+                )}
+              </strong>
+            </div>
+          </div>
+          <p className="hero-footnote">
+            PDF includes the full preview. CSV includes summary, accounts and
+            period activity.
+          </p>
+        </section>
       </div>
+      <div className="report-metrics">
+        <div className="mobile-page-actions">
+          <button
+            className="primary"
+            disabled={busy || !!report.issue || !date}
+            onClick={() => void download()}
+          >
+            Export PDF
+          </button>
+          <button
+            disabled={busy || !!report.issue || !date}
+            onClick={() => downloadCsv()}
+          >
+            Export CSV
+          </button>
+        </div>
+        <MetricCards
+          items={[
+            {
+              label: "Period income",
+              value: report.issue ? (
+                "—"
+              ) : (
+                <Money value={report.income} currency={currency} />
+              ),
+              detail: period,
+            },
+            {
+              label: "Period expenses",
+              value: report.issue ? (
+                "—"
+              ) : (
+                <Money value={report.expenses} currency={currency} />
+              ),
+              detail: period,
+            },
+            {
+              label: "Savings rate",
+              value:
+                !report.issue && report.income > 0
+                  ? `${(((report.income - report.expenses) / report.income) * 100).toFixed(1)}%`
+                  : "—",
+              detail: "Net cash flow / income",
+            },
+            {
+              label: "Cash share",
+              value:
+                !report.issue && report.total > 0
+                  ? `${((report.assets.cash / report.total) * 100).toFixed(1)}%`
+                  : "—",
+              detail: "Of net assets at period end",
+            },
+          ]}
+        />
+      </div>
+      <section className="panel generated-reports">
+        <div className="section-heading">
+          <h2>Generated reports</h2>
+          <small>This session</small>
+        </div>
+        {downloads.length ? (
+          downloads.map((item) => (
+            <div
+              className="generated-report-row"
+              key={`${item.format}:${item.report.period}:${item.report.start}:${item.report.end}`}
+            >
+              <FileCheck size={23} />
+              <div>
+                <strong>
+                  {item.report.period} report · {item.report.end}
+                </strong>
+                <small>
+                  {item.format} · Generated{" "}
+                  {new Date(item.createdAt).toLocaleTimeString()}
+                </small>
+              </div>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  item.format === "PDF"
+                    ? void download(item.report)
+                    : downloadCsv(item.report)
+                }
+              >
+                Download {item.format}
+              </button>
+            </div>
+          ))
+        ) : (
+          <p className="muted">
+            Your generated downloads will appear here during this session.
+          </p>
+        )}
+      </section>
       {generated && (
         <p role="status" className="gain">
           Your PDF has been generated.

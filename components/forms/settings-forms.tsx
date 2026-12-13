@@ -37,6 +37,7 @@ export function AvatarPicker({
 }
 export function SimpleForm({
   type,
+  budget,
   uid,
   currency,
   categories,
@@ -44,6 +45,7 @@ export function SimpleForm({
   saved,
 }: {
   type: string;
+  budget?: { amount: number; currency: string } | null;
   uid: string;
   currency: string;
   categories: string[];
@@ -91,9 +93,10 @@ export function SimpleForm({
                 }
                 const r =
                   type === "budget"
-                    ? await db
-                        .from("budgets")
-                        .upsert(row, { onConflict: "user_id,category" })
+                    ? await db.rpc("set_monthly_budget", {
+                        budget_amount: row.amount,
+                        budget_currency: row.currency,
+                      })
                     : await db.from("recurring").insert(row);
                 if (r.error) throw r.error;
                 await db.rpc("maintain_account");
@@ -107,19 +110,26 @@ export function SimpleForm({
               setBusy(false);
             }}
           >
-            <label>
-              Category
-              <SelectField
-                label="Category"
-                name="category"
-                options={categories.map((c) => ({ value: c, label: c }))}
-              />
-            </label>
+            {type === "recurring" && (
+              <label>
+                Category
+                <SelectField
+                  label="Category"
+                  name="category"
+                  options={categories.map((c) => ({ value: c, label: c }))}
+                />
+              </label>
+            )}
             <label>
               Amount
               <input
                 type="number"
                 name="amount"
+                defaultValue={
+                  type === "budget" && Number.isFinite(budget?.amount)
+                    ? budget?.amount
+                    : undefined
+                }
                 min="0.01"
                 step="0.01"
                 required
@@ -130,7 +140,9 @@ export function SimpleForm({
               <SelectField
                 label="Currency"
                 name="currency"
-                defaultValue={currency}
+                defaultValue={
+                  type === "budget" ? budget?.currency || currency : currency
+                }
                 options={currencyChoices(currencies)}
               />
             </label>

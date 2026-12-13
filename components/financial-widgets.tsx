@@ -1,4 +1,6 @@
 "use client";
+import { monthlyBudget, monthlySpending } from "@/lib/cash-flow";
+import type { Budget } from "@/lib/models";
 import type { DailyClose } from "@/lib/history";
 import { dailyPerformance } from "@/lib/daily-performance";
 import { ledgerHistory } from "@/lib/history";
@@ -211,57 +213,49 @@ export function BudgetList({
   entries,
   rates,
 }: {
-  budgets: any[];
+  budgets: Budget[];
   entries: Entry[];
   rates: Record<string, number>;
 }) {
-  return budgets.length ? (
-    <>
-      {budgets.map((b) => {
-        let spent = 0,
-          missing = false;
-        try {
-          spent = entries
-            .filter((e) => e.kind === "expense" && e.category === b.category)
-            .reduce(
-              (v, e) => v + convert(e.price, e.currency, b.currency, rates),
-              0,
-            );
-        } catch {
-          missing = true;
+  const budget = monthlyBudget(budgets, budgets[0]?.currency || "MYR", rates);
+  if (!budget)
+    return (
+      <Empty
+        title="Give your spending a plan"
+        body="Set one monthly budget for all your expenses."
+      />
+    );
+  let spent = NaN;
+  try {
+    spent = monthlySpending(entries, budget.currency, rates);
+  } catch {}
+  const missing = !Number.isFinite(spent) || !Number.isFinite(budget.amount);
+  const percent = (spent / budget.amount) * 100;
+  return (
+    <div className="budget">
+      <div>
+        <strong>Monthly total</strong>
+        <span>
+          {missing
+            ? "Refresh rates"
+            : `${spent.toFixed(2)} / ${budget.amount.toFixed(2)} ${budget.currency}`}
+        </span>
+      </div>
+      <progress
+        aria-label="Monthly total budget"
+        max={100}
+        value={missing ? 0 : Math.min(percent, 100)}
+      />
+      <small
+        className={
+          percent >= 100 ? "loss" : percent >= 80 ? "warning" : "muted"
         }
-        const p = (spent / b.amount) * 100;
-        return (
-          <div className="budget" key={b.id}>
-            <div>
-              <strong>{b.category}</strong>
-              <span>
-                {missing
-                  ? "Refresh rates"
-                  : `${spent.toFixed(2)} / ${b.amount} ${b.currency}`}
-              </span>
-            </div>
-            <progress
-              aria-label={`${b.category} budget`}
-              max={100}
-              value={Math.min(p, 100)}
-            />
-            <small
-              className={p >= 100 ? "loss" : p >= 80 ? "warning" : "muted"}
-            >
-              {missing
-                ? "Exchange rate missing"
-                : `${p.toFixed(0)}% used${p >= 100 ? " · Budget exceeded" : p >= 80 ? " · Approaching your limit" : ""}`}
-            </small>
-          </div>
-        );
-      })}
-    </>
-  ) : (
-    <Empty
-      title="Give your spending a plan"
-      body="Set monthly limits for the categories that matter to you."
-    />
+      >
+        {missing
+          ? "Exchange rate missing"
+          : `${percent.toFixed(0)}% used${percent >= 100 ? " · Budget exceeded" : percent >= 80 ? " · Approaching your limit" : ""}`}
+      </small>
+    </div>
   );
 }
 

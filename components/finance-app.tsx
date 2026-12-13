@@ -1,5 +1,13 @@
 "use client";
 import { MotionMain, Startup, useStartup } from "./motion";
+import { AutoImportSettings, AutoImportInbox } from "./auto-import";
+import {
+  CashFlowPie,
+  CashTransactions,
+  PreviousCashMonths,
+  ExpenseOverview,
+} from "./cash-flow";
+import { cashMonth, monthLabel, monthlyBudget } from "@/lib/cash-flow";
 import { PokemonMarketHistory, PokemonLink } from "./pokemon-market";
 import type { DailyClose } from "@/lib/history";
 import { useEffect, useState, useCallback, useRef, FormEvent } from "react";
@@ -31,6 +39,7 @@ import {
   Wallet,
   ChevronUp,
   ChevronDown,
+  MoreHorizontal,
   Orbit,
   Hexagon,
   Flower2,
@@ -56,6 +65,7 @@ import {
   Allocation,
   colors,
   BaseAmount,
+  CurrencyDigits,
 } from "./primitives";
 import CsvImport from "./import";
 import { goldGrams, goldPricePerGram } from "@/lib/gold";
@@ -75,7 +85,6 @@ import {
   safeGain,
   DailyGain,
   BudgetList,
-  SpendingBreakdown,
   RealizedHistory,
   GoldSpot,
 } from "./financial-widgets";
@@ -89,6 +98,13 @@ import {
 import Reports from "./reports";
 import { revealTheme } from "@/lib/theme-reveal";
 import Dashboard from "./dashboard";
+import {
+  FinancialHero,
+  FinancialMetrics,
+  MobilePageActions,
+  NotificationCenter,
+  type FinancialHeroProps,
+} from "./page-system";
 import type {
   Budget,
   Recurring,
@@ -140,9 +156,12 @@ function FinanceWorkspace() {
   const [session, setSession] = useState<Session | null>(null),
     [boot, setBoot] = useState(true),
     [page, setPage] = useState("dashboard"),
+    [calendarDay, setCalendarDay] = useState(today),
     [collapsed, setCollapsed] = useState(false),
     [menu, setMenu] = useState(false),
     [bell, setBell] = useState(false),
+    [moreOpen, setMoreOpen] = useState(false),
+    [settingsTab, setSettingsTab] = useState("Profile"),
     [entries, setEntries] = useState<Entry[]>([]),
     [quotes, setQuotes] = useState<Quote[]>([]),
     [pokemonLink, setPokemonLink] = useState<Holding | null>(null),
@@ -168,6 +187,7 @@ function FinanceWorkspace() {
     } | null>(null),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
+    [cashCategory, setCashCategory] = useState("All categories"),
     [holdingSorts, setHoldingSorts] = useState<Record<string, HoldingSort>>({}),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(today()),
@@ -180,6 +200,32 @@ function FinanceWorkspace() {
   useEffect(() => {
     setReady(!boot && (!session || loaded));
   }, [boot, session, loaded, setReady]);
+  useEffect(() => {
+    const update = () => setCalendarDay(today());
+    const timer = window.setInterval(update, 60000);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+  const previousCalendarDay = useRef(calendarDay);
+  useEffect(() => {
+    const previousDay = previousCalendarDay.current;
+    if (page === "cash") {
+      setTo((previous) =>
+        previous === previousDay || previous < calendarDay.slice(0, 7) + "-01"
+          ? calendarDay
+          : previous,
+      );
+      setFrom((previous) =>
+        previous && previous < calendarDay.slice(0, 7) + "-01" ? "" : previous,
+      );
+    }
+    previousCalendarDay.current = calendarDay;
+  }, [calendarDay, page]);
   const activeThemeFinish = useRef<(() => void) | null>(null);
   const currentUser = useRef<string | undefined>(undefined);
   const requestVersion = useRef(0);
@@ -406,8 +452,10 @@ function FinanceWorkspace() {
     setPage(id);
     setMenu(false);
     setBell(false);
+    setMoreOpen(false);
     setQuery("");
     setFilter("all");
+    setCashCategory("All categories");
     setRefreshFailures([]);
   }
   function theme(e: React.MouseEvent) {
@@ -436,14 +484,32 @@ function FinanceWorkspace() {
     new Intl.NumberFormat(undefined, { style: "currency", currency: c }).format(
       v,
     );
+  const fmtValue = (value: number, currency = prefs.base_currency) => (
+    <CurrencyDigits value={value} currency={currency} />
+  );
   const fmtBase = (value: number, from: string) => {
     try {
-      return fmt(convert(value, from, prefs.base_currency, rates));
+      return (
+        <CurrencyDigits
+          value={convert(value, from, prefs.base_currency, rates)}
+          currency={prefs.base_currency}
+        />
+      );
     } catch {
       return "Unavailable";
     }
   };
-  const month = entries.filter((e) => e.date.startsWith(today().slice(0, 7)));
+  const currentMonth = calendarDay.slice(0, 7);
+  const month = entries.filter(
+    (e) => e.date.startsWith(currentMonth) && e.date <= calendarDay,
+  );
+  const monthlyCash = cashMonth(
+    entries,
+    currentMonth,
+    prefs.base_currency,
+    rates,
+    calendarDay,
+  );
   function sum(es: Entry[], kind: string) {
     try {
       return es
@@ -466,12 +532,17 @@ function FinanceWorkspace() {
   const shown = entries
     .filter(
       (e) =>
-        (page === "cash" ? e.asset === "cash" : e.asset === page) &&
+        (page === "cash"
+          ? e.asset === "cash" && e.date.startsWith(currentMonth)
+          : e.asset === page) &&
         (!query ||
           `${e.name} ${e.symbol} ${e.category} ${e.description}`
             .toLowerCase()
             .includes(query.toLowerCase())) &&
         (filter === "all" || e.kind === filter) &&
+        (page !== "cash" ||
+          cashCategory === "All categories" ||
+          e.category === cashCategory) &&
         (!from || e.date >= from) &&
         e.date <= to,
     )
@@ -532,6 +603,66 @@ function FinanceWorkspace() {
     if (failures.length) throw new Error(failures.join(" "));
   }
 
+  function markAllNotificationsRead() {
+    return run(async () => {
+      const { error } = await db
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("user_id", uid!)
+        .is("read_at", null);
+      if (error) throw error;
+      await load();
+    });
+  }
+
+  function saveWorkspacePreferences() {
+    return run(async () => {
+      await savePrefs({
+        base_currency: prefs.base_currency,
+        theme: prefs.theme,
+        avatar: prefs.avatar,
+      });
+      setNotice(
+        "Workspace preferences saved. Individual forms keep their own Save buttons.",
+      );
+    });
+  }
+
+  const financialHeroProps: FinancialHeroProps = {
+    asset: page as FinancialHeroProps["asset"],
+    entries,
+    quotes,
+    holdings: hs,
+    totals,
+    errors: valuationErrors,
+    currency: prefs.base_currency,
+    rates,
+    monthlyCash,
+    dailyCloses,
+    snapshots,
+    range: graphRange,
+    budgets,
+    asOf: calendarDay,
+    setRange: (value) => {
+      void run(() =>
+        savePrefs({
+          graph_range: value,
+          graph_ranges: { ...prefs.graph_ranges, [page]: value },
+        }),
+      );
+    },
+    add: () => emptyEntry(),
+    income: () => emptyEntry("income"),
+    expense: () => emptyEntry("expense"),
+    allActivity: () => {
+      setFilter("all");
+      setCashCategory("All categories");
+      document
+        .getElementById("activity-filters")
+        ?.scrollIntoView({ behavior: "smooth" });
+    },
+  };
+
   if (boot)
     return (
       <div className="loading-page">
@@ -541,7 +672,9 @@ function FinanceWorkspace() {
     );
   if (!session) return <Auth configured={configured} />;
   return (
-    <div className={`app ${collapsed ? "collapsed" : ""}`}>
+    <div
+      className={`app folio-system page-${page} ${collapsed ? "collapsed" : ""}`}
+    >
       <a href="#main" className="skip">
         Skip to content
       </a>
@@ -617,16 +750,16 @@ function FinanceWorkspace() {
             Personal workspace <span className="muted">/ {current[1]}</span>
           </span>
           <div className="top-actions">
-            {page === "dashboard" && (
+            {
               <button
                 className="icon"
                 onClick={() => nav("settings")}
-                aria-label="Customize dashboard"
-                title="Customize dashboard"
+                aria-label="Workspace settings"
+                title="Workspace settings"
               >
                 <Settings size={19} />
               </button>
-            )}
+            }
             <button
               className="icon"
               onClick={theme}
@@ -719,11 +852,9 @@ function FinanceWorkspace() {
         <MotionMain
           id="main"
           key={page}
-          className={`workspace-main ${entered ? "motion-ready" : ""}`}
+          className={`workspace-main route-${page} ${entered ? "motion-ready" : ""}`}
         >
-          {page === "dashboard" ? (
-            <h1 className="sr-only">Overview</h1>
-          ) : (
+          {page !== "dashboard" && (
             <div className="page-heading">
               <div>
                 <h1>{current[1]}</h1>
@@ -739,7 +870,10 @@ function FinanceWorkspace() {
                           : "Updates worth your attention."}
                 </p>
               </div>
-              <div className="actions">
+              <div className="actions page-actions">
+                <span className="context-pill">
+                  All accounts in {prefs.base_currency}
+                </span>
                 {(page === "cash" || assetPage) && (
                   <>
                     {assetPage && (
@@ -760,6 +894,47 @@ function FinanceWorkspace() {
                           : "Add " + (page === "stocks" ? "stock" : "card")}
                     </button>
                   </>
+                )}
+                {page === "notifications" && (
+                  <button
+                    className="primary"
+                    disabled={
+                      busy ||
+                      !notifications.some(
+                        (notification) => !notification.read_at,
+                      )
+                    }
+                    onClick={markAllNotificationsRead}
+                  >
+                    Mark all read
+                  </button>
+                )}
+                {page === "reports" && (
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      document
+                        .getElementById("report-export")
+                        ?.scrollIntoView({
+                          behavior: matchMedia(
+                            "(prefers-reduced-motion: reduce)",
+                          ).matches
+                            ? "auto"
+                            : "smooth",
+                        })
+                    }
+                  >
+                    Export options <ArrowUpRight size={15} />
+                  </button>
+                )}
+                {page === "settings" && (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={saveWorkspacePreferences}
+                  >
+                    Save preferences
+                  </button>
                 )}
               </div>
             </div>
@@ -853,25 +1028,6 @@ function FinanceWorkspace() {
               )}
               {page === "dashboard" && (
                 <>
-                  <section className="wealth">
-                    <div>
-                      <span className="subtle">Total net assets</span>
-                      <h2 className="balance">
-                        {valuationError ? (
-                          "—"
-                        ) : (
-                          <Money value={total} currency={prefs.base_currency} />
-                        )}
-                      </h2>
-                      <p className="muted">Cash + stocks + gold + Pokémon</p>
-                    </div>
-                    <div className="wealth-note">
-                      <span className="status-dot" />
-                      Your own financial perspective
-                      <br />
-                      <small>Cash reflects income and expenses only</small>
-                    </div>
-                  </section>
                   {valuationError && (
                     <div className="message">
                       {valuationError}{" "}
@@ -899,8 +1055,8 @@ function FinanceWorkspace() {
                     prefs={prefs}
                     budgets={budgets}
                     rates={rates}
-                    income={income}
-                    expense={expense}
+                    monthlyCash={monthlyCash}
+                    asOf={calendarDay}
                     valuationError={valuationError}
                     valuationErrors={valuationErrors}
                     graphRange={graphRange}
@@ -916,104 +1072,7 @@ function FinanceWorkspace() {
               )}
               {(page === "cash" || assetPage) && (
                 <>
-                  <div className="metrics">
-                    <section>
-                      <p>
-                        {page === "cash" ? "Total net cash" : "Portfolio value"}
-                      </p>
-                      <h2>
-                        {valuationErrors[page] ? (
-                          "—"
-                        ) : (
-                          <Money
-                            value={totals[page]}
-                            currency={prefs.base_currency}
-                          />
-                        )}
-                      </h2>
-                    </section>
-                    <section>
-                      <p>
-                        {page === "cash"
-                          ? "Monthly income"
-                          : "Today's gain / loss"}
-                      </p>
-                      <h2 className={page === "cash" ? "gain" : undefined}>
-                        {page === "cash" ? (
-                          Number.isFinite(income) ? (
-                            fmt(income)
-                          ) : (
-                            "—"
-                          )
-                        ) : (
-                          <DailyGain
-                            holdings={hs.filter((h) => h.asset === page)}
-                            rates={rates}
-                            currency={prefs.base_currency}
-                          />
-                        )}
-                      </h2>
-                    </section>
-                    <section>
-                      <p>
-                        {page === "cash"
-                          ? "Monthly expenses"
-                          : "Unrealized gain / loss"}
-                      </p>
-                      <h2>
-                        {page === "cash"
-                          ? Number.isFinite(expense)
-                            ? fmt(expense)
-                            : "—"
-                          : safeGain(
-                              hs.filter((h) => h.asset === page),
-                              rates,
-                              prefs.base_currency,
-                              fmt,
-                            )}
-                      </h2>
-                    </section>
-                  </div>
-                  <section className="panel">
-                    <div className="section-heading">
-                      <h2>
-                        {page === "cash"
-                          ? "Income & expenses"
-                          : "Portfolio history"}
-                      </h2>
-                      <Range
-                        value={graphRange}
-                        change={(v) =>
-                          run(() =>
-                            savePrefs({
-                              graph_range: v,
-                              graph_ranges: {
-                                ...prefs.graph_ranges,
-                                [page]: v,
-                              },
-                            }),
-                          )
-                        }
-                      />
-                    </div>
-                    <History
-                      snapshots={snapshots}
-                      dailyCloses={dailyCloses}
-                      entries={entries}
-                      quotes={quotes}
-                      rates={rates}
-                      currency={prefs.base_currency}
-                      range={graphRange}
-                      asset={page}
-                    />
-                  </section>
-                  {page === "cash" && (
-                    <SpendingBreakdown
-                      entries={shown}
-                      currency={prefs.base_currency}
-                      rates={rates}
-                    />
-                  )}
+                  <FinancialHero {...financialHeroProps} />
                   {page === "gold" && (
                     <GoldSpot
                       quote={quotes.find((q) => q.asset === "gold")}
@@ -1029,397 +1088,510 @@ function FinanceWorkspace() {
                       uid={uid!}
                     />
                   )}
-                  <div className="filters">
-                    <label>
-                      Search
-                      <input
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder={
-                          page === "cash"
-                            ? "Search transactions"
-                            : "Search holdings"
-                        }
-                      />
-                    </label>
-                    <label>
-                      Type
-                      <SelectField
-                        label="Activity type"
-                        value={filter}
-                        onValueChange={setFilter}
-                        options={[
-                          { value: "all", label: "All activity" },
-                          ...(page === "cash"
-                            ? ["income", "expense"]
-                            : ["buy", "sell"]
-                          ).map((k) => ({
-                            value: k,
-                            label: k[0].toUpperCase() + k.slice(1),
-                          })),
-                        ]}
-                      />
-                    </label>
-                    <label>
-                      From
-                      <input
-                        type="date"
-                        value={from}
-                        max={to}
-                        onChange={(e) => setFrom(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      To
-                      <input
-                        type="date"
-                        value={to}
-                        max={today()}
-                        onChange={(e) => setTo(e.target.value)}
-                      />
-                    </label>
-                  </div>
-                  {assetPage && (
-                    <section className="panel">
-                      <div className="section-heading holdings-heading">
-                        <h2>Your holdings</h2>
-                        <label className="holdings-sort">
-                          Sort by
-                          <SelectField
-                            label="Sort holdings"
-                            value={holdingSort}
-                            options={[...holdingSortOptions]}
-                            onValueChange={(value) =>
-                              setHoldingSorts((current) => ({
-                                ...current,
-                                [page]: value as HoldingSort,
-                              }))
+                  <div className="ledger-bento">
+                    <div className="ledger-primary">
+                      <MobilePageActions {...financialHeroProps} />
+                      <div className="filters panel" id="activity-filters">
+                        <label>
+                          Search
+                          <input
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder={
+                              page === "cash"
+                                ? "Search transactions"
+                                : "Search holdings"
                             }
                           />
                         </label>
+                        <label>
+                          Type
+                          <SelectField
+                            label="Activity type"
+                            value={filter}
+                            onValueChange={setFilter}
+                            options={[
+                              { value: "all", label: "All activity" },
+                              ...(page === "cash"
+                                ? ["income", "expense"]
+                                : ["buy", "sell"]
+                              ).map((k) => ({
+                                value: k,
+                                label: k[0].toUpperCase() + k.slice(1),
+                              })),
+                            ]}
+                          />
+                        </label>
+                        <label>
+                          From
+                          <input
+                            type="date"
+                            value={
+                              page === "cash"
+                                ? from >= currentMonth + "-01"
+                                  ? from
+                                  : currentMonth + "-01"
+                                : from
+                            }
+                            min={
+                              page === "cash" ? currentMonth + "-01" : undefined
+                            }
+                            max={to}
+                            onChange={(e) => setFrom(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          To
+                          <input
+                            type="date"
+                            value={to}
+                            min={
+                              page === "cash" ? currentMonth + "-01" : undefined
+                            }
+                            max={calendarDay}
+                            onChange={(e) => setTo(e.target.value)}
+                          />
+                        </label>
                       </div>
-                      {visibleHoldings.length ? (
-                        <div className="table-wrap">
-                          <table>
-                            <thead>
-                              <tr>
-                                <th>Asset</th>
-                                <th>
-                                  {page === "gold" ? "Grams" : "Quantity"}
-                                </th>
-                                <th>Average cost</th>
-                                <th>Market price</th>
-                                <th>Value</th>
-                                <th>Daily movement</th>
-                                <th>Gain / loss</th>
-                                <th />
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {visibleHoldings.map((h) => (
-                                <tr key={h.symbol + h.currency}>
-                                  <td>
-                                    <div className="holding-name">
-                                      {h.image && (
-                                        <img
-                                          src={h.image}
-                                          alt={h.name}
-                                          width="40"
-                                          height="56"
-                                          loading="lazy"
-                                        />
-                                      )}
-                                      <span>
-                                        <strong>
-                                          {h.quote?.metadata?.reference_price
-                                            ? h.name
-                                            : h.symbol}
-                                        </strong>
-                                        <small>
-                                          {h.quote?.metadata?.reference_price
-                                            ? h.quote.metadata.set
-                                            : h.asset === "gold"
-                                              ? "Gold"
-                                              : h.name}
-                                        </small>
-                                        {h.asset === "pokemon" &&
-                                          h.quote?.metadata && (
-                                            <small>
-                                              {h.quote.metadata.condition} ·{" "}
-                                              {h.quote.metadata.variant} ·{" "}
-                                              {h.quote.metadata.rarity}
-                                            </small>
+                      {page === "cash" && (
+                        <div
+                          className="category-filter-pills"
+                          aria-label="Filter transactions by category"
+                        >
+                          {[
+                            "All categories",
+                            ...new Set(
+                              monthlyCash.entries
+                                .map((entry) => entry.category)
+                                .filter(Boolean),
+                            ),
+                          ].map((category) => (
+                            <button
+                              key={category}
+                              className={
+                                cashCategory === category ? "selected" : ""
+                              }
+                              aria-pressed={cashCategory === category}
+                              onClick={() => setCashCategory(category)}
+                            >
+                              {category}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {assetPage && (
+                        <section
+                          className="panel holdings-panel"
+                          id="holding-list"
+                        >
+                          <div className="section-heading holdings-heading">
+                            <h2>Your holdings</h2>
+                            <label className="holdings-sort">
+                              Sort by
+                              <SelectField
+                                label="Sort holdings"
+                                value={holdingSort}
+                                options={[...holdingSortOptions]}
+                                onValueChange={(value) =>
+                                  setHoldingSorts((current) => ({
+                                    ...current,
+                                    [page]: value as HoldingSort,
+                                  }))
+                                }
+                              />
+                            </label>
+                          </div>
+                          {visibleHoldings.length ? (
+                            <div className="table-wrap">
+                              <table className="holdings-table">
+                                <thead>
+                                  <tr>
+                                    <th>Asset</th>
+                                    <th>
+                                      {page === "gold" ? "Grams" : "Quantity"}
+                                    </th>
+                                    <th>Average cost</th>
+                                    <th>Market price</th>
+                                    <th>Value</th>
+                                    <th>Daily movement</th>
+                                    <th>Gain / loss</th>
+                                    <th />
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {visibleHoldings.map((h) => (
+                                    <tr key={h.symbol + h.currency}>
+                                      <td>
+                                        <div className="holding-name">
+                                          {h.image && (
+                                            <img
+                                              src={h.image}
+                                              alt={h.name}
+                                              width="40"
+                                              height="56"
+                                              loading="lazy"
+                                            />
                                           )}
-                                        <small>
-                                          {h.quote
-                                            ? `${h.quote.metadata?.reference_price ? "Reference checked" : "Updated"} ${new Date(h.quote.updated_at).toLocaleString()}`
-                                            : "No market price"}
-                                          {h.quote &&
-                                          Date.now() -
-                                            Date.parse(h.quote.updated_at) >
-                                            86400000
-                                            ? " · Stale"
-                                            : ""}
-                                        </small>
-                                        {h.quote?.metadata?.reference_price && (
-                                          <small>
-                                            Fixed reference · daily movement
-                                            unavailable{" "}
-                                            <a
-                                              href={h.quote.metadata.source_url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                            >
-                                              Price source
-                                            </a>
-                                          </small>
-                                        )}
-                                      </span>
-                                    </div>
-                                  </td>
-                                  <td>
-                                    {(h.asset === "gold"
-                                      ? goldGrams(h.quantity)
-                                      : h.quantity
-                                    ).toLocaleString(undefined, {
-                                      maximumFractionDigits: 8,
-                                    })}
-                                  </td>
-                                  <td>
-                                    {fmt(
-                                      h.asset === "gold"
-                                        ? goldPricePerGram(h.average)
-                                        : h.average,
-                                      h.currency,
-                                    )}
-                                    {h.asset === "gold" && (
-                                      <small>per gram</small>
-                                    )}
-                                  </td>
-                                  <td>
-                                    {h.quote
-                                      ? fmt(
+                                          <span>
+                                            <strong>
+                                              {h.quote?.metadata
+                                                ?.reference_price
+                                                ? h.name
+                                                : h.symbol}
+                                            </strong>
+                                            <small>
+                                              {h.quote?.metadata
+                                                ?.reference_price
+                                                ? h.quote.metadata.set
+                                                : h.asset === "gold"
+                                                  ? "Gold"
+                                                  : h.name}
+                                            </small>
+                                            {h.asset === "pokemon" &&
+                                              h.quote?.metadata && (
+                                                <small>
+                                                  {h.quote.metadata.condition} ·{" "}
+                                                  {h.quote.metadata.variant} ·{" "}
+                                                  {h.quote.metadata.rarity}
+                                                </small>
+                                              )}
+                                            <small>
+                                              {h.quote
+                                                ? `${h.quote.metadata?.reference_price ? "Reference checked" : "Updated"} ${new Date(h.quote.updated_at).toLocaleString()}`
+                                                : "No market price"}
+                                              {h.quote &&
+                                              Date.now() -
+                                                Date.parse(h.quote.updated_at) >
+                                                86400000
+                                                ? " · Stale"
+                                                : ""}
+                                            </small>
+                                            {h.quote?.metadata
+                                              ?.reference_price && (
+                                              <small>
+                                                Fixed reference · daily movement
+                                                unavailable{" "}
+                                                <a
+                                                  href={
+                                                    h.quote.metadata.source_url
+                                                  }
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                >
+                                                  Price source
+                                                </a>
+                                              </small>
+                                            )}
+                                          </span>
+                                        </div>
+                                      </td>
+                                      <td>
+                                        {(h.asset === "gold"
+                                          ? goldGrams(h.quantity)
+                                          : h.quantity
+                                        ).toLocaleString(undefined, {
+                                          maximumFractionDigits: 8,
+                                        })}
+                                      </td>
+                                      <td>
+                                        {fmtValue(
                                           h.asset === "gold"
-                                            ? goldPricePerGram(h.quote.price)
-                                            : h.quote.price,
-                                          h.quote.currency,
-                                        )
-                                      : "—"}
-                                  </td>
-                                  <td>
-                                    {h.quote
-                                      ? fmtBase(
-                                          h.quantity * h.quote.price,
-                                          h.quote.currency,
-                                        )
-                                      : "—"}
-                                  </td>
-                                  <td>
-                                    <button
-                                      className="quiet"
-                                      onClick={() => setDailyValue(!dailyValue)}
-                                    >
-                                      {h.quote?.change != null ? (
-                                        <span
-                                          className={
-                                            h.quote.change >= 0
-                                              ? "gain"
-                                              : "loss"
+                                            ? goldPricePerGram(h.average)
+                                            : h.average,
+                                          h.currency,
+                                        )}
+                                        {h.asset === "gold" && (
+                                          <small>per gram</small>
+                                        )}
+                                      </td>
+                                      <td>
+                                        {h.quote
+                                          ? fmtValue(
+                                              h.asset === "gold"
+                                                ? goldPricePerGram(
+                                                    h.quote.price,
+                                                  )
+                                                : h.quote.price,
+                                              h.quote.currency,
+                                            )
+                                          : "—"}
+                                      </td>
+                                      <td>
+                                        {h.quote
+                                          ? fmtBase(
+                                              h.quantity * h.quote.price,
+                                              h.quote.currency,
+                                            )
+                                          : "—"}
+                                      </td>
+                                      <td>
+                                        <button
+                                          className="quiet"
+                                          onClick={() =>
+                                            setDailyValue(!dailyValue)
                                           }
                                         >
-                                          {dailyValue
-                                            ? fmtBase(
-                                                h.quote.change * h.quantity,
-                                                h.quote.currency,
-                                              )
-                                            : `${((h.quote.change / (h.quote.price - h.quote.change)) * 100).toFixed(2)}%`}
-                                          <small>
-                                            {dailyValue
-                                              ? `${((h.quote.change / (h.quote.price - h.quote.change)) * 100).toFixed(2)}%`
-                                              : fmtBase(
-                                                  h.quote.change * h.quantity,
-                                                  h.quote.currency,
-                                                )}
-                                          </small>
-                                        </span>
-                                      ) : (
-                                        "Unavailable"
-                                      )}
-                                      {h.asset === "pokemon" &&
-                                        h.quote?.metadata?.daily_basis && (
-                                          <small>
-                                            {h.quote.metadata.daily_basis}
-                                          </small>
-                                        )}
-                                    </button>
-                                  </td>
-                                  <td>
-                                    {safeGain(
-                                      [h],
-                                      rates,
-                                      prefs.base_currency,
-                                      fmt,
-                                    )}
-                                  </td>
-                                  <td>
-                                    <button
-                                      onClick={() => {
-                                        setSale(h);
-                                        setEdit(null);
-                                        setModal("entry");
-                                      }}
-                                    >
-                                      Sell
-                                    </button>
-                                    {h.asset === "pokemon" &&
-                                      !h.quote?.metadata?.reference_price && (
-                                        <button
-                                          onClick={() => setPokemonLink(h)}
-                                        >
-                                          Link card
+                                          {h.quote?.change != null ? (
+                                            <span
+                                              className={
+                                                h.quote.change >= 0
+                                                  ? "gain"
+                                                  : "loss"
+                                              }
+                                            >
+                                              {dailyValue
+                                                ? fmtBase(
+                                                    h.quote.change * h.quantity,
+                                                    h.quote.currency,
+                                                  )
+                                                : `${((h.quote.change / (h.quote.price - h.quote.change)) * 100).toFixed(2)}%`}
+                                              <small>
+                                                {dailyValue
+                                                  ? `${((h.quote.change / (h.quote.price - h.quote.change)) * 100).toFixed(2)}%`
+                                                  : fmtBase(
+                                                      h.quote.change *
+                                                        h.quantity,
+                                                      h.quote.currency,
+                                                    )}
+                                              </small>
+                                            </span>
+                                          ) : (
+                                            "Unavailable"
+                                          )}
+                                          {h.asset === "pokemon" &&
+                                            h.quote?.metadata?.daily_basis && (
+                                              <small>
+                                                {h.quote.metadata.daily_basis}
+                                              </small>
+                                            )}
                                         </button>
-                                      )}
-                                    <button
-                                      className="icon"
-                                      aria-label={`Delete ${h.symbol} holding and trade history`}
-                                      onClick={() =>
-                                        setConfirm({
-                                          title: `Permanently delete ${h.symbol} and all its trade history?`,
-                                          run: () => deleteHolding(h),
-                                        })
-                                      }
-                                    >
-                                      <Trash2 size={16} />
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      ) : (
-                        <Empty
-                          title={`Add your first ${page === "stocks" ? "stock" : page === "gold" ? "gold purchase" : "Pokémon card"}`}
-                          body="Keep your holdings, purchase costs and market values together."
-                          action={
-                            <button
-                              className="primary"
-                              onClick={() => emptyEntry()}
-                            >
-                              Add{" "}
-                              {page === "gold"
-                                ? "purchase"
-                                : page === "stocks"
-                                  ? "stock"
-                                  : "card"}
-                            </button>
-                          }
-                        />
+                                      </td>
+                                      <td>
+                                        {safeGain(
+                                          [h],
+                                          rates,
+                                          prefs.base_currency,
+                                          fmt,
+                                        )}
+                                      </td>
+                                      <td>
+                                        <button
+                                          onClick={() => {
+                                            setSale(h);
+                                            setEdit(null);
+                                            setModal("entry");
+                                          }}
+                                        >
+                                          Sell
+                                        </button>
+                                        {h.asset === "pokemon" &&
+                                          !h.quote?.metadata
+                                            ?.reference_price && (
+                                            <button
+                                              onClick={() => setPokemonLink(h)}
+                                            >
+                                              Link card
+                                            </button>
+                                          )}
+                                        <button
+                                          className="icon"
+                                          aria-label={`Delete ${h.symbol} holding and trade history`}
+                                          onClick={() =>
+                                            setConfirm({
+                                              title: `Permanently delete ${h.symbol} and all its trade history?`,
+                                              run: () => deleteHolding(h),
+                                            })
+                                          }
+                                        >
+                                          <Trash2 size={16} />
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : (
+                            <Empty
+                              title={`Add your first ${page === "stocks" ? "stock" : page === "gold" ? "gold purchase" : "Pokémon card"}`}
+                              body="Keep your holdings, purchase costs and market values together."
+                              action={
+                                <button
+                                  className="primary"
+                                  onClick={() => emptyEntry()}
+                                >
+                                  Add{" "}
+                                  {page === "gold"
+                                    ? "purchase"
+                                    : page === "stocks"
+                                      ? "stock"
+                                      : "card"}
+                                </button>
+                              }
+                            />
+                          )}
+                        </section>
                       )}
-                    </section>
-                  )}
-                  <section className="panel">
-                    <div className="section-heading">
-                      <h2>
-                        {page === "cash"
-                          ? "Transactions"
-                          : "Buy & sell history"}
-                      </h2>
-                      <span className="muted">{shown.length} entries</span>
+                      <section className="panel">
+                        <div className="section-heading">
+                          <h2>
+                            {page === "cash"
+                              ? "Transactions"
+                              : "Buy & sell history"}
+                          </h2>
+                          <span className="muted">{shown.length} entries</span>
+                        </div>
+                        {page === "cash" ? (
+                          <CashTransactions
+                            key={`${currentMonth}:${query}:${filter}:${cashCategory}:${from}:${to}`}
+                            entries={shown}
+                            currency={prefs.base_currency}
+                            rates={rates}
+                            edit={(entry) => {
+                              setEdit(entry);
+                              setSale(null);
+                              setModal("entry");
+                            }}
+                            remove={(entry) =>
+                              setConfirm({
+                                title: "Permanently delete this entry?",
+                                run: () => remove("entries", entry.id),
+                              })
+                            }
+                          />
+                        ) : shown.length ? (
+                          <div className="table-wrap">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>Date</th>
+                                  <th>
+                                    {page === "cash" ? "Description" : "Asset"}
+                                  </th>
+                                  <th>Type</th>
+                                  <th>
+                                    {page === "cash" ? "Category" : "Quantity"}
+                                  </th>
+                                  <th>Amount</th>
+                                  <th>Actions</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {shown.map((e) => (
+                                  <tr key={e.id}>
+                                    <td>
+                                      {new Date(
+                                        e.date + "T12:00:00",
+                                      ).toLocaleDateString()}
+                                    </td>
+                                    <td>
+                                      {e.description || e.name || e.category}
+                                    </td>
+                                    <td>
+                                      <span
+                                        className={`pill ${e.kind === "income" || e.kind === "sell" ? "gain" : "muted"}`}
+                                      >
+                                        {e.kind}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      {page === "cash"
+                                        ? e.category
+                                        : e.asset === "gold"
+                                          ? `${goldGrams(e.quantity).toLocaleString(undefined, { maximumFractionDigits: 8 })} g`
+                                          : e.quantity}
+                                    </td>
+                                    <td>
+                                      <BaseAmount
+                                        value={e.price * e.quantity}
+                                        from={e.currency}
+                                        base={prefs.base_currency}
+                                        rates={rates}
+                                      />
+                                    </td>
+                                    <td>
+                                      <div className="actions">
+                                        <button
+                                          className="icon"
+                                          aria-label="Edit entry"
+                                          onClick={() => {
+                                            setEdit(e);
+                                            setSale(null);
+                                            setModal("entry");
+                                          }}
+                                        >
+                                          <Pencil size={16} />
+                                        </button>
+                                        <button
+                                          className="icon"
+                                          aria-label="Delete entry"
+                                          onClick={() =>
+                                            setConfirm({
+                                              title:
+                                                "Permanently delete this entry?",
+                                              run: () =>
+                                                remove("entries", e.id),
+                                            })
+                                          }
+                                        >
+                                          <Trash2 size={16} />
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : (
+                          <Empty
+                            title="No activity yet"
+                            body="Add an entry, import a CSV, or adjust your filters."
+                          />
+                        )}
+                      </section>
                     </div>
-                    {shown.length ? (
-                      <div className="table-wrap">
-                        <table>
-                          <thead>
-                            <tr>
-                              <th>Date</th>
-                              <th>
-                                {page === "cash" ? "Description" : "Asset"}
-                              </th>
-                              <th>Type</th>
-                              <th>
-                                {page === "cash" ? "Category" : "Quantity"}
-                              </th>
-                              <th>Amount</th>
-                              <th>Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {shown.map((e) => (
-                              <tr key={e.id}>
-                                <td>
-                                  {new Date(
-                                    e.date + "T12:00:00",
-                                  ).toLocaleDateString()}
-                                </td>
-                                <td>{e.description || e.name || e.category}</td>
-                                <td>
-                                  <span
-                                    className={`pill ${e.kind === "income" || e.kind === "sell" ? "gain" : "muted"}`}
-                                  >
-                                    {e.kind}
-                                  </span>
-                                </td>
-                                <td>
-                                  {page === "cash"
-                                    ? e.category
-                                    : e.asset === "gold"
-                                      ? `${goldGrams(e.quantity).toLocaleString(undefined, { maximumFractionDigits: 8 })} g`
-                                      : e.quantity}
-                                </td>
-                                <td>
-                                  <BaseAmount
-                                    value={e.price * e.quantity}
-                                    from={e.currency}
-                                    base={prefs.base_currency}
-                                    rates={rates}
-                                  />
-                                </td>
-                                <td>
-                                  <div className="actions">
-                                    <button
-                                      className="icon"
-                                      aria-label="Edit entry"
-                                      onClick={() => {
-                                        setEdit(e);
-                                        setSale(null);
-                                        setModal("entry");
-                                      }}
-                                    >
-                                      <Pencil size={16} />
-                                    </button>
-                                    <button
-                                      className="icon"
-                                      aria-label="Delete entry"
-                                      onClick={() =>
-                                        setConfirm({
-                                          title:
-                                            "Permanently delete this entry?",
-                                          run: () => remove("entries", e.id),
-                                        })
-                                      }
-                                    >
-                                      <Trash2 size={16} />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                    <FinancialMetrics {...financialHeroProps} />
+                  </div>
+                  {page === "cash" && (
+                    <details className="panel cash-breakdown">
+                      <summary>Income & category breakdown</summary>
+                      <div className="cash-chart-grid">
+                        <section className="panel">
+                          <div className="section-heading">
+                            <h2>Income & expenses</h2>
+                            <span className="muted">
+                              {monthLabel(currentMonth)}
+                            </span>
+                          </div>
+                          <CashFlowPie
+                            income={monthlyCash.income}
+                            expenses={monthlyCash.expenses}
+                            currency={prefs.base_currency}
+                          />
+                        </section>
+                        <ExpenseOverview
+                          entries={month}
+                          currency={prefs.base_currency}
+                          rates={rates}
+                          month={currentMonth}
+                        />
                       </div>
-                    ) : (
-                      <Empty
-                        title="No activity yet"
-                        body="Add an entry, import a CSV, or adjust your filters."
-                      />
-                    )}
-                  </section>
+                    </details>
+                  )}
+                  {page === "cash" && (
+                    <AutoImportInbox
+                      key={uid}
+                      uid={uid!}
+                      categories={categories}
+                      onSaved={load}
+                    />
+                  )}
                   {page === "cash" && (
                     <div className="chart-grid">
                       <section className="panel">
                         <div className="section-heading">
-                          <h2>Monthly budgets</h2>
+                          <h2>Monthly budget</h2>
                           <button onClick={() => setModal("budget")}>
                             <Plus size={16} />
                             Set budget
@@ -1430,20 +1602,27 @@ function FinanceWorkspace() {
                           entries={month}
                           rates={rates}
                         />
-                        {budgets.map((b) => (
+                        {budgets.length > 0 && (
                           <button
-                            key={b.id}
                             className="quiet"
                             onClick={() =>
                               setConfirm({
-                                title: `Delete ${b.category} budget?`,
-                                run: () => remove("budgets", b.id),
+                                title: "Remove monthly budget?",
+                                run: async () => {
+                                  const { error } = await db
+                                    .from("budgets")
+                                    .delete()
+                                    .eq("user_id", uid!);
+                                  if (error) throw error;
+                                  await load();
+                                  setConfirm(null);
+                                },
                               })
                             }
                           >
-                            Remove {b.category} budget
+                            Remove budget
                           </button>
-                        ))}
+                        )}
                       </section>
                       <section className="panel">
                         <div className="section-heading">
@@ -1493,6 +1672,25 @@ function FinanceWorkspace() {
                       </section>
                     </div>
                   )}
+                  {page === "cash" && (
+                    <PreviousCashMonths
+                      entries={entries}
+                      asOf={calendarDay}
+                      currency={prefs.base_currency}
+                      rates={rates}
+                      edit={(entry) => {
+                        setEdit(entry);
+                        setSale(null);
+                        setModal("entry");
+                      }}
+                      remove={(entry) =>
+                        setConfirm({
+                          title: "Permanently delete this entry?",
+                          run: () => remove("entries", entry.id),
+                        })
+                      }
+                    />
+                  )}
                   {assetPage && (
                     <RealizedHistory
                       holdings={hs}
@@ -1540,41 +1738,21 @@ function FinanceWorkspace() {
                 </>
               )}
               {page === "notifications" && (
-                <section className="panel">
-                  {notifications.length ? (
-                    notifications.map((n) => (
-                      <details
-                        key={n.id}
-                        onToggle={(e) => {
-                          if (e.currentTarget.open && !n.read_at)
-                            void run(async () => {
-                              const { error } = await db
-                                .from("notifications")
-                                .update({ read_at: new Date().toISOString() })
-                                .eq("id", n.id);
-                              if (error) throw error;
-                              await load();
-                            });
-                        }}
-                      >
-                        <summary>
-                          <span className={!n.read_at ? "unread" : ""}>
-                            {n.title}
-                          </span>
-                          <small>
-                            {new Date(n.created_at).toLocaleString()}
-                          </small>
-                        </summary>
-                        <p>{n.body}</p>
-                      </details>
-                    ))
-                  ) : (
-                    <Empty
-                      title="You’re all caught up"
-                      body="Budget alerts, market updates and important account activity appear here for 30 days."
-                    />
-                  )}
-                </section>
+                <NotificationCenter
+                  notifications={notifications}
+                  busy={busy}
+                  read={async (n) => {
+                    await run(async () => {
+                      const { error } = await db
+                        .from("notifications")
+                        .update({ read_at: new Date().toISOString() })
+                        .eq("id", n.id);
+                      if (error) throw error;
+                      await load();
+                    });
+                  }}
+                  readAll={markAllNotificationsRead}
+                />
               )}
               {page === "reports" && (
                 <Reports
@@ -1588,185 +1766,285 @@ function FinanceWorkspace() {
                 />
               )}
               {page === "settings" && (
-                <div className="settings-grid">
-                  <section className="panel">
-                    <h2>Profile & appearance</h2>
-                    <p className="muted">{session.user.email}</p>
-                    <h3>Choose an avatar</h3>
-                    <AvatarPicker
-                      value={prefs.avatar}
-                      change={(v) => run(() => savePrefs({ avatar: v }))}
-                    />
-                    <div className="setting-row">
+                <>
+                  <section className="hero-card panel compact-hero settings-hero">
+                    <div className="profile-hero-copy">
+                      <span className="profile-hero-avatar">
+                        <Avatar size={32} />
+                      </span>
                       <div>
-                        <strong>Theme</strong>
-                        <p>Saved across your devices</p>
+                        <span className="hero-eyebrow">Personal workspace</span>
+                        <h2>
+                          {session.user.email?.split("@")[0] ||
+                            "Your workspace"}
+                        </h2>
+                        <span className="glass-pill">
+                          {prefs.base_currency} · Primary currency
+                        </span>
                       </div>
-                      <button onClick={theme}>
-                        {prefs.theme === "light" ? (
-                          <Sun size={17} />
-                        ) : (
-                          <Moon size={17} />
-                        )}{" "}
-                        {prefs.theme}
-                      </button>
                     </div>
-                    <label>
-                      Base currency
-                      <SelectField
-                        label="Base currency"
-                        value={prefs.base_currency}
-                        onValueChange={(value) =>
-                          run(() => savePrefs({ base_currency: value }))
-                        }
-                        options={currencyChoices(currencies)}
-                      />
-                    </label>
-                    <p className="muted">
-                      Rates{" "}
-                      {fxDate
-                        ? `updated ${new Date(fxDate).toLocaleString()}`
-                        : "not loaded"}
-                      . Powered by ExchangeRate-API.
-                    </p>
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          await api("market", { action: "fx" });
-                          await load();
-                        })
-                      }
-                    >
-                      <RefreshCw size={16} />
-                      Refresh exchange rates
+                    <button disabled={busy} onClick={saveWorkspacePreferences}>
+                      Save preferences
                     </button>
                   </section>
-                  <section className="panel">
-                    <h2>Connected market data</h2>
-                    <KeyField provider="stocks" label="Alpha Vantage" />
-                    <KeyField provider="pkmnprices" label="PkmnPrices" />
-                    <p className="muted">
-                      TCGPlayer USD prices with PkmnPrices. The free API plan
-                      includes 500 daily credits. Historical market data depends
-                      on your plan. Get a key at pkmnprices.com/dashboard.
-                    </p>
-                    <div className="setting-row">
-                      <div>
-                        <strong>Gold API</strong>
-                        <p>
-                          Free live XAU prices in USD per troy ounce. No API key
-                          required.
-                        </p>
+                  <div className="settings-grid settings-workspace">
+                    <nav
+                      className="panel settings-categories"
+                      aria-label="Settings categories"
+                    >
+                      {[
+                        "Profile",
+                        "Workspace & currency",
+                        "Accounts",
+                        "Notifications",
+                        "Appearance",
+                        "Security",
+                      ].map((tab) => (
+                        <button
+                          key={tab}
+                          className={settingsTab === tab ? "selected" : ""}
+                          aria-pressed={settingsTab === tab}
+                          onClick={() => setSettingsTab(tab)}
+                        >
+                          {tab}
+                        </button>
+                      ))}
+                      <small>
+                        Preferences save as you change them. Save keys and
+                        account forms separately.
+                      </small>
+                    </nav>
+                    <div className="settings-content">
+                      <div className="mobile-page-actions">
+                        <button
+                          className="primary"
+                          disabled={busy}
+                          onClick={saveWorkspacePreferences}
+                        >
+                          Save preferences
+                        </button>
                       </div>
-                      <span className="pill gain">Keyless</span>
-                    </div>
-                  </section>
-                  <section className="panel">
-                    <h2>Dashboard layout</h2>
-                    <p className="muted">
-                      Drag cards on Overview or reorder them here.
-                    </p>
-                    {prefs.layout.map((a, i) => (
-                      <div className="setting-row" key={a}>
-                        <label className="check">
-                          <input
-                            type="checkbox"
-                            checked={!prefs.hidden.includes(a)}
-                            onChange={() =>
-                              run(() =>
-                                savePrefs({
-                                  hidden: prefs.hidden.includes(a)
-                                    ? prefs.hidden.filter((v) => v !== a)
-                                    : [...prefs.hidden, a],
-                                }),
-                              )
-                            }
+                      <section
+                        className="panel"
+                        hidden={
+                          ![
+                            "Profile",
+                            "Workspace & currency",
+                            "Appearance",
+                          ].includes(settingsTab)
+                        }
+                      >
+                        <h2>{settingsTab}</h2>
+                        <p className="muted">{session.user.email}</p>
+                        <div hidden={settingsTab !== "Profile"}>
+                          <h3>Choose an avatar</h3>
+                          <AvatarPicker
+                            value={prefs.avatar}
+                            change={(v) => run(() => savePrefs({ avatar: v }))}
                           />
-                          {widgetLabels[a] || a}
-                        </label>
-                        <div className="actions">
+                        </div>
+                        <div hidden={settingsTab !== "Appearance"}>
+                          <div className="setting-row">
+                            <div>
+                              <strong>Theme</strong>
+                              <p>Saved across your devices</p>
+                            </div>
+                            <button onClick={theme}>
+                              {prefs.theme === "light" ? (
+                                <Sun size={17} />
+                              ) : (
+                                <Moon size={17} />
+                              )}{" "}
+                              {prefs.theme}
+                            </button>
+                          </div>
+                        </div>
+                        <div hidden={settingsTab !== "Workspace & currency"}>
+                          <label>
+                            Base currency
+                            <SelectField
+                              label="Base currency"
+                              value={prefs.base_currency}
+                              onValueChange={(value) =>
+                                run(() => savePrefs({ base_currency: value }))
+                              }
+                              options={currencyChoices(currencies)}
+                            />
+                          </label>
+                          <p className="muted">
+                            Rates{" "}
+                            {fxDate
+                              ? `updated ${new Date(fxDate).toLocaleString()}`
+                              : "not loaded"}
+                            . Powered by ExchangeRate-API.
+                          </p>
                           <button
-                            className="icon"
-                            aria-label={`Move ${widgetLabels[a] || a} up`}
-                            disabled={i === 0}
+                            disabled={busy}
                             onClick={() =>
                               run(async () => {
-                                const layout = [...prefs.layout];
-                                [layout[i - 1], layout[i]] = [
-                                  layout[i],
-                                  layout[i - 1],
-                                ];
-                                await savePrefs({ layout });
+                                await api("market", { action: "fx" });
+                                await load();
                               })
                             }
                           >
-                            <ChevronUp size={16} />
-                          </button>
-                          <button
-                            className="icon"
-                            aria-label={`Move ${widgetLabels[a] || a} down`}
-                            disabled={i === prefs.layout.length - 1}
-                            onClick={() =>
-                              run(async () => {
-                                const layout = [...prefs.layout];
-                                [layout[i + 1], layout[i]] = [
-                                  layout[i],
-                                  layout[i + 1],
-                                ];
-                                await savePrefs({ layout });
-                              })
-                            }
-                          >
-                            <ChevronDown size={16} />
+                            <RefreshCw size={16} />
+                            Refresh exchange rates
                           </button>
                         </div>
+                      </section>
+                      <div hidden={settingsTab !== "Accounts"}>
+                        <AutoImportSettings key={uid} uid={uid!} />
                       </div>
-                    ))}
-                    <button
-                      onClick={() =>
-                        run(() =>
-                          savePrefs({
-                            layout: initialPrefs.layout,
-                            hidden: [],
-                          }),
-                        )
-                      }
-                    >
-                      Restore layout
-                    </button>
-                  </section>
-                  <section className="panel">
-                    <h2>Account</h2>
-                    <PasswordForm />
-                    <button
-                      onClick={() =>
-                        run(async () => {
-                          const { error } = await db.auth.signOut({
-                            scope: "local",
-                          });
-                          if (error) throw error;
-                        })
-                      }
-                    >
-                      <LogOut size={16} />
-                      Log out this device
-                    </button>
-                    <div className="danger-zone">
-                      <h3>Delete account</h3>
-                      <p>
-                        Permanently delete your account, all finance data and
-                        saved API keys.
-                      </p>
-                      <button
-                        className="danger"
-                        onClick={() => setModal("account")}
+                      <section
+                        className="panel"
+                        hidden={settingsTab !== "Notifications"}
                       >
-                        Delete account
-                      </button>
+                        <h2>Notifications</h2>
+                        <p>
+                          Budget reminders, market refresh updates and account
+                          activity are available in your workspace inbox.
+                        </p>
+                        <button onClick={() => nav("notifications")}>
+                          Open notifications <Bell size={16} />
+                        </button>
+                      </section>
+                      <section
+                        className="panel"
+                        hidden={settingsTab !== "Accounts"}
+                      >
+                        <h2>Connected market data</h2>
+                        <KeyField provider="stocks" label="Alpha Vantage" />
+                        <KeyField provider="pkmnprices" label="PkmnPrices" />
+                        <p className="muted">
+                          TCGPlayer USD prices with PkmnPrices. The free API
+                          plan includes 500 daily credits. Historical market
+                          data depends on your plan. Get a key at
+                          pkmnprices.com/dashboard.
+                        </p>
+                        <div className="setting-row">
+                          <div>
+                            <strong>Gold API</strong>
+                            <p>
+                              Free live XAU prices in USD per troy ounce. No API
+                              key required.
+                            </p>
+                          </div>
+                          <span className="pill gain">Keyless</span>
+                        </div>
+                      </section>
+                      <section
+                        className="panel"
+                        hidden={settingsTab !== "Appearance"}
+                      >
+                        <h2>Dashboard layout</h2>
+                        <p className="muted">
+                          Drag cards on Overview or reorder them here.
+                        </p>
+                        {prefs.layout.map((a, i) => (
+                          <div className="setting-row" key={a}>
+                            <label className="check">
+                              <input
+                                type="checkbox"
+                                checked={!prefs.hidden.includes(a)}
+                                onChange={() =>
+                                  run(() =>
+                                    savePrefs({
+                                      hidden: prefs.hidden.includes(a)
+                                        ? prefs.hidden.filter((v) => v !== a)
+                                        : [...prefs.hidden, a],
+                                    }),
+                                  )
+                                }
+                              />
+                              {widgetLabels[a] || a}
+                            </label>
+                            <div className="actions">
+                              <button
+                                className="icon"
+                                aria-label={`Move ${widgetLabels[a] || a} up`}
+                                disabled={i === 0}
+                                onClick={() =>
+                                  run(async () => {
+                                    const layout = [...prefs.layout];
+                                    [layout[i - 1], layout[i]] = [
+                                      layout[i],
+                                      layout[i - 1],
+                                    ];
+                                    await savePrefs({ layout });
+                                  })
+                                }
+                              >
+                                <ChevronUp size={16} />
+                              </button>
+                              <button
+                                className="icon"
+                                aria-label={`Move ${widgetLabels[a] || a} down`}
+                                disabled={i === prefs.layout.length - 1}
+                                onClick={() =>
+                                  run(async () => {
+                                    const layout = [...prefs.layout];
+                                    [layout[i + 1], layout[i]] = [
+                                      layout[i],
+                                      layout[i + 1],
+                                    ];
+                                    await savePrefs({ layout });
+                                  })
+                                }
+                              >
+                                <ChevronDown size={16} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          onClick={() =>
+                            run(() =>
+                              savePrefs({
+                                layout: initialPrefs.layout,
+                                hidden: [],
+                              }),
+                            )
+                          }
+                        >
+                          Restore layout
+                        </button>
+                      </section>
+                      <section
+                        className="panel"
+                        hidden={settingsTab !== "Security"}
+                      >
+                        <h2>Account security</h2>
+                        <PasswordForm />
+                        <button
+                          onClick={() =>
+                            run(async () => {
+                              const { error } = await db.auth.signOut({
+                                scope: "local",
+                              });
+                              if (error) throw error;
+                            })
+                          }
+                        >
+                          <LogOut size={16} />
+                          Log out this device
+                        </button>
+                        <div className="danger-zone">
+                          <h3>Delete account</h3>
+                          <p>
+                            Permanently delete your account, all finance data
+                            and saved API keys.
+                          </p>
+                          <button
+                            className="danger"
+                            onClick={() => setModal("account")}
+                          >
+                            Delete account
+                          </button>
+                        </div>
+                      </section>
                     </div>
-                  </section>
-                </div>
+                  </div>
+                </>
               )}
             </>
           )}
@@ -1777,19 +2055,77 @@ function FinanceWorkspace() {
         </footer>
       </div>
       <nav className="mobile-nav" aria-label="Main navigation">
-        {pages.map(([id, label, Icon]) => (
-          <a
-            href={`#${id}`}
-            key={id}
-            onClick={() => nav(id)}
-            className={page === id ? "active" : ""}
-            aria-current={page === id ? "page" : undefined}
-          >
-            <Icon size={21} />
-            <span>{label}</span>
-          </a>
-        ))}
+        {pages
+          .filter(([id]) => ["dashboard", "cash", "stocks"].includes(id))
+          .map(([id, label, Icon]) => (
+            <a
+              href={`#${id}`}
+              key={id}
+              onClick={() => nav(id)}
+              className={page === id ? "active" : ""}
+              aria-current={page === id ? "page" : undefined}
+            >
+              <span className="dock-icon">
+                <Icon size={21} />
+              </span>
+              <span>{label}</span>
+            </a>
+          ))}
+        <a
+          href={page === "pokemon" ? "#pokemon" : "#gold"}
+          onClick={() => nav(page === "pokemon" ? "pokemon" : "gold")}
+          className={["gold", "pokemon"].includes(page) ? "active" : ""}
+          aria-current={["gold", "pokemon"].includes(page) ? "page" : undefined}
+        >
+          <span className="dock-icon">
+            {page === "pokemon" ? <Layers size={21} /> : <Gem size={21} />}
+          </span>
+          <span>{page === "pokemon" ? "Pokémon" : "Gold"}</span>
+        </a>
+        <button
+          className={
+            moreOpen || ["notifications", "reports", "settings"].includes(page)
+              ? "active"
+              : ""
+          }
+          aria-label="More pages"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen(!moreOpen)}
+        >
+          <span className="dock-icon">
+            <MoreHorizontal size={22} />
+          </span>
+          <span>More</span>
+        </button>
       </nav>
+      {moreOpen && (
+        <Modal title="Your workspace" close={() => setMoreOpen(false)}>
+          <nav className="more-pages-nav" aria-label="More workspace pages">
+            {pages
+              .filter(([id]) =>
+                [
+                  "gold",
+                  "pokemon",
+                  "notifications",
+                  "reports",
+                  "settings",
+                ].includes(id),
+              )
+              .map(([id, label, Icon]) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  onClick={() => nav(id)}
+                  className={page === id ? "active" : ""}
+                >
+                  <Icon size={20} />
+                  <span>{label}</span>
+                  <ArrowUpRight size={15} />
+                </a>
+              ))}
+          </nav>
+        </Modal>
+      )}
       {modal === "entry" && (
         <EntryForm
           initialKind={newKind}
@@ -1822,6 +2158,7 @@ function FinanceWorkspace() {
       {["budget", "recurring"].includes(modal) && (
         <SimpleForm
           type={modal}
+          budget={monthlyBudget(budgets, prefs.base_currency, rates)}
           uid={uid!}
           currency={prefs.base_currency}
           categories={categories}
